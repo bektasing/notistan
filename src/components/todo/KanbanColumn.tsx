@@ -1,0 +1,118 @@
+import { useState } from 'react'
+import { Plus } from 'lucide-react'
+import { useDroppable } from '@dnd-kit/core'
+import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
+
+import type { Todo, TodoStatus } from '@/types'
+import { useStore } from '@/store/useStore'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { ScrollArea } from '@/components/ui/scroll-area'
+import { KanbanCard } from '@/components/todo/KanbanCard'
+import { cn } from '@/lib/utils'
+
+interface KanbanColumnProps {
+  status: TodoStatus
+  title: string
+  borderClass: string
+  todos: Todo[]
+  now: number
+  activeItemId: string | null
+  showAddInput?: boolean
+  groupId: string
+  onOpenDetail: (id: string) => void
+}
+
+export function KanbanColumn({
+  status,
+  title,
+  borderClass,
+  todos,
+  now,
+  activeItemId,
+  showAddInput,
+  groupId,
+  onOpenDetail,
+}: KanbanColumnProps) {
+  const addTodo = useStore((s) => s.addTodo)
+  const deleteTodo = useStore((s) => s.deleteTodo)
+  const [text, setText] = useState('')
+  const { setNodeRef, isOver } = useDroppable({ id: status })
+
+  const handleAdd = () => {
+    const trimmed = text.trim()
+    if (!trimmed) return
+    addTodo(groupId, trimmed)
+    setText('')
+  }
+
+  return (
+    <div
+      className={cn(
+        'flex w-80 shrink-0 flex-col rounded-xl border-2 bg-muted/10',
+        borderClass,
+      )}
+    >
+      <div className="flex items-center justify-between px-3 py-2.5">
+        <h3 className="text-sm font-semibold">{title}</h3>
+        <span className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">
+          {todos.length}
+        </span>
+      </div>
+      <ScrollArea className="flex-1">
+        <div
+          ref={setNodeRef}
+          className={cn(
+            'flex min-h-24 flex-col gap-2 p-2 transition-colors',
+            isOver && 'bg-muted/40',
+          )}
+        >
+          <SortableContext
+            items={todos.map((todo) => todo.id)}
+            strategy={verticalListSortingStrategy}
+          >
+            {todos.map((todo) => (
+              <KanbanCard
+                key={todo.id}
+                todo={todo}
+                now={now}
+                isActive={todo.id === activeItemId}
+                onDelete={() => deleteTodo(todo.id)}
+                onOpenDetail={() => onOpenDetail(todo.id)}
+              />
+            ))}
+          </SortableContext>
+          {todos.length === 0 && (
+            <p className="py-6 text-center text-xs text-muted-foreground">
+              Görev yok
+            </p>
+          )}
+        </div>
+      </ScrollArea>
+      {showAddInput && (
+        <div className="flex items-center gap-1.5 border-t border-border/50 p-2">
+          <Input
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault()
+                handleAdd()
+              }
+            }}
+            placeholder="Yeni görev ekle..."
+            className="h-8 text-xs"
+          />
+          <Button
+            variant="secondary"
+            size="icon-sm"
+            aria-label="Görev ekle"
+            onClick={handleAdd}
+          >
+            <Plus />
+          </Button>
+        </div>
+      )}
+    </div>
+  )
+}

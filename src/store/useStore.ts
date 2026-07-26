@@ -95,15 +95,26 @@ export const useStore = create<AppState>()(
               text,
               isCompleted: false,
               createdAt: Date.now(),
+              status: 'todo',
+              subtasks: [],
+              details: '',
+              startedAt: null,
             },
           ],
         })),
 
       toggleTodo: (id) =>
         set((state) => ({
-          todos: state.todos.map((todo) =>
-            todo.id === id ? { ...todo, isCompleted: !todo.isCompleted } : todo,
-          ),
+          todos: state.todos.map((todo) => {
+            if (todo.id !== id) return todo
+            const nextStatus = todo.status === 'done' ? 'todo' : 'done'
+            return {
+              ...todo,
+              isCompleted: nextStatus === 'done',
+              status: nextStatus,
+              startedAt: null,
+            }
+          }),
         })),
 
       deleteTodo: (id) =>
@@ -112,17 +123,84 @@ export const useStore = create<AppState>()(
           activeItemId: state.activeItemId === id ? null : state.activeItemId,
         })),
 
-      reorderTodos: (groupId, orderedIds) =>
+      reorderTodos: (groupId, status, orderedIds) =>
         set((state) => {
           const position = new Map(orderedIds.map((id, index) => [id, index]))
-          const otherTodos = state.todos.filter((todo) => todo.groupId !== groupId)
-          const reordered = state.todos
-            .filter((todo) => todo.groupId === groupId)
+          const rest = state.todos.filter(
+            (todo) => !(todo.groupId === groupId && todo.status === status),
+          )
+          const column = state.todos
+            .filter((todo) => todo.groupId === groupId && todo.status === status)
             .sort(
               (a, b) => (position.get(a.id) ?? 0) - (position.get(b.id) ?? 0),
             )
-          return { todos: [...otherTodos, ...reordered] }
+          return { todos: [...rest, ...column] }
         }),
+
+      moveTodoStatus: (id, status) =>
+        set((state) => ({
+          todos: state.todos.map((todo) => {
+            if (todo.id !== id || todo.status === status) return todo
+            return {
+              ...todo,
+              status,
+              isCompleted: status === 'done',
+              startedAt: status === 'in-progress' ? Date.now() : null,
+            }
+          }),
+        })),
+
+      addSubtask: (todoId, text) =>
+        set((state) => ({
+          todos: state.todos.map((todo) =>
+            todo.id === todoId
+              ? {
+                  ...todo,
+                  subtasks: [
+                    ...todo.subtasks,
+                    { id: crypto.randomUUID(), text, isCompleted: false },
+                  ],
+                }
+              : todo,
+          ),
+        })),
+
+      toggleSubtask: (todoId, subtaskId) =>
+        set((state) => ({
+          todos: state.todos.map((todo) =>
+            todo.id === todoId
+              ? {
+                  ...todo,
+                  subtasks: todo.subtasks.map((subtask) =>
+                    subtask.id === subtaskId
+                      ? { ...subtask, isCompleted: !subtask.isCompleted }
+                      : subtask,
+                  ),
+                }
+              : todo,
+          ),
+        })),
+
+      deleteSubtask: (todoId, subtaskId) =>
+        set((state) => ({
+          todos: state.todos.map((todo) =>
+            todo.id === todoId
+              ? {
+                  ...todo,
+                  subtasks: todo.subtasks.filter(
+                    (subtask) => subtask.id !== subtaskId,
+                  ),
+                }
+              : todo,
+          ),
+        })),
+
+      updateTodoDetails: (todoId, details) =>
+        set((state) => ({
+          todos: state.todos.map((todo) =>
+            todo.id === todoId ? { ...todo, details } : todo,
+          ),
+        })),
 
       addTodoTag: (id, tag) =>
         set((state) => ({
@@ -149,6 +227,22 @@ export const useStore = create<AppState>()(
     {
       name: 'notistan-storage',
       storage: createJSONStorage(() => localStorage),
+      version: 1,
+      migrate: (persistedState) => {
+        const state = persistedState as
+          | ({ todos?: Array<Record<string, unknown>> } & Record<string, unknown>)
+          | undefined
+        if (Array.isArray(state?.todos)) {
+          state.todos = state.todos.map((todo) => ({
+            status: 'todo',
+            subtasks: [],
+            details: '',
+            startedAt: null,
+            ...todo,
+          }))
+        }
+        return state
+      },
       partialize: (state) => ({
         groups: state.groups,
         notes: state.notes,

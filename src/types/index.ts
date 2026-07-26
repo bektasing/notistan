@@ -14,6 +14,14 @@ export interface Note {
   tags?: string[];
 }
 
+export type TodoStatus = 'todo' | 'in-progress' | 'done';
+
+export interface Subtask {
+  id: string;
+  text: string;
+  isCompleted: boolean;
+}
+
 export interface Todo {
   id: string;
   groupId: string;
@@ -21,6 +29,10 @@ export interface Todo {
   isCompleted: boolean;
   createdAt: number;
   tags?: string[];
+  status: TodoStatus;
+  subtasks: Subtask[];
+  details: string;
+  startedAt: number | null;
 }
 
 export interface AppState {
@@ -41,7 +53,12 @@ export interface AppState {
   addTodo: (groupId: string, text: string) => void;
   toggleTodo: (id: string) => void;
   deleteTodo: (id: string) => void;
-  reorderTodos: (groupId: string, orderedIds: string[]) => void;
+  reorderTodos: (groupId: string, status: TodoStatus, orderedIds: string[]) => void;
+  moveTodoStatus: (id: string, status: TodoStatus) => void;
+  addSubtask: (todoId: string, text: string) => void;
+  toggleSubtask: (todoId: string, subtaskId: string) => void;
+  deleteSubtask: (todoId: string, subtaskId: string) => void;
+  updateTodoDetails: (todoId: string, details: string) => void;
   addTodoTag: (id: string, tag: string) => void;
   removeTodoTag: (id: string, tag: string) => void;
   setActiveGroup: (groupId: string | null) => void;
