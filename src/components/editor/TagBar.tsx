@@ -1,0 +1,52 @@
+import { useState } from 'react'
+import { X } from 'lucide-react'
+
+import { Badge } from '@/components/ui/badge'
+import { Input } from '@/components/ui/input'
+
+interface TagBarProps {
+  tags: string[]
+  onAddTag: (tag: string) => void
+  onRemoveTag: (tag: string) => void
+}
+
+export function TagBar({ tags, onAddTag, onRemoveTag }: TagBarProps) {
+  const [value, setValue] = useState('')
+
+  const handleAdd = () => {
+    const trimmed = value.trim()
+    if (!trimmed) return
+    onAddTag(trimmed)
+    setValue('')
+  }
+
+  return (
+    <div className="mb-4 flex flex-wrap items-center gap-1.5">
+      {tags.map((tag) => (
+        <Badge key={tag} variant="secondary" className="gap-1 pr-1">
+          {tag}
+          <button
+            type="button"
+            aria-label={`${tag} etiketini kaldır`}
+            onClick={() => onRemoveTag(tag)}
+            className="rounded-full p-0.5 hover:bg-foreground/10"
+          >
+            <X className="size-3" />
+          </button>
+        </Badge>
+      ))}
+      <Input
+        value={value}
+        onChange={(e) => setValue(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault()
+            handleAdd()
+          }
+        }}
+        placeholder="Etiket ekle..."
+        className="h-6 w-28 text-xs"
+      />
+    </div>
+  )
+}

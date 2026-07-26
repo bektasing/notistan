@@ -7,6 +7,17 @@ import { useDebouncedCallback } from '@/hooks/use-debounced-callback'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Separator } from '@/components/ui/separator'
 import { EditorToolbar } from '@/components/editor/EditorToolbar'
+import { TableToolbar } from '@/components/editor/TableToolbar'
+import { TagBar } from '@/components/editor/TagBar'
+import {
+  addColumn,
+  addRow,
+  createTableHtml,
+  deleteColumn,
+  deleteRow,
+  deleteTable,
+  getSelectedCell,
+} from '@/components/editor/table-utils'
 
 interface NoteEditorProps {
   note: Note | null
@@ -14,16 +25,31 @@ interface NoteEditorProps {
 
 export function NoteEditor({ note }: NoteEditorProps) {
   const updateNote = useStore((s) => s.updateNote)
+  const addNoteTag = useStore((s) => s.addNoteTag)
+  const removeNoteTag = useStore((s) => s.removeNoteTag)
   const contentRef = useRef<HTMLDivElement>(null)
   const [title, setTitle] = useState(note?.title ?? '')
+  const [inTable, setInTable] = useState(false)
 
   useEffect(() => {
     setTitle(note?.title ?? '')
     if (contentRef.current) {
       contentRef.current.innerHTML = note?.content ?? ''
     }
+    setInTable(false)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only re-sync when switching notes, not on every keystroke
   }, [note?.id])
+
+  useEffect(() => {
+    const handleSelectionChange = () => {
+      const root = contentRef.current
+      if (!root) return
+      setInTable(Boolean(getSelectedCell(root)))
+    }
+    document.addEventListener('selectionchange', handleSelectionChange)
+    return () =>
+      document.removeEventListener('selectionchange', handleSelectionChange)
+  }, [])
 
   const debouncedSave = useDebouncedCallback(
     (nextTitle: string, nextContent: string) => {
@@ -43,8 +69,25 @@ export function NoteEditor({ note }: NoteEditorProps) {
   }
 
   const handleCommand = (command: string, value?: string) => {
-    document.execCommand(command, false, value)
+    if (command === 'insertTable') {
+      document.execCommand('insertHTML', false, createTableHtml())
+    } else {
+      document.execCommand(command, false, value)
+    }
     contentRef.current?.focus()
+    handleContentInput()
+  }
+
+  const withSelectedCell = (
+    action: (cell: HTMLTableCellElement) => void,
+    keepInTable = true,
+  ) => {
+    const root = contentRef.current
+    if (!root) return
+    const cell = getSelectedCell(root)
+    if (!cell) return
+    action(cell)
+    setInTable(keepInTable && Boolean(root.contains(cell) && document.contains(cell)))
     handleContentInput()
   }
 
@@ -61,6 +104,17 @@ export function NoteEditor({ note }: NoteEditorProps) {
     <div className="flex flex-1 flex-col overflow-hidden">
       <EditorToolbar onCommand={handleCommand} />
       <Separator />
+      {inTable && (
+        <TableToolbar
+          onAddRow={() => withSelectedCell((cell) => addRow(cell))}
+          onDeleteRow={() => withSelectedCell((cell) => deleteRow(cell))}
+          onAddColumn={() => withSelectedCell((cell) => addColumn(cell))}
+          onDeleteColumn={() => withSelectedCell((cell) => deleteColumn(cell))}
+          onDeleteTable={() =>
+            withSelectedCell((cell) => deleteTable(cell), false)
+          }
+        />
+      )}
       <ScrollArea className="flex-1">
         <div className="mx-auto max-w-2xl px-8 py-6">
           <input
@@ -69,6 +123,11 @@ export function NoteEditor({ note }: NoteEditorProps) {
             placeholder="Başlıksız not"
             className="mb-4 w-full bg-transparent text-2xl font-semibold text-foreground outline-none placeholder:text-muted-foreground"
           />
+          <TagBar
+            tags={note.tags ?? []}
+            onAddTag={(tag) => addNoteTag(note.id, tag)}
+            onRemoveTag={(tag) => removeNoteTag(note.id, tag)}
+          />
           <div
             ref={contentRef}
             contentEditable
@@ -76,7 +135,7 @@ export function NoteEditor({ note }: NoteEditorProps) {
             onInput={handleContentInput}
             role="textbox"
             aria-multiline="true"
-            className="min-h-[300px] text-sm leading-relaxed text-foreground outline-none empty:before:text-muted-foreground empty:before:content-['Yazmaya_başlayın...'] [&_h2]:mt-3 [&_h2]:mb-1 [&_h2]:text-xl [&_h2]:font-semibold [&_ol]:list-decimal [&_ol]:pl-5 [&_ul]:list-disc [&_ul]:pl-5"
+            className="min-h-[300px] text-sm leading-relaxed text-foreground outline-none empty:before:text-muted-foreground empty:before:content-['Yazmaya_başlayın...'] [&_h2]:mt-3 [&_h2]:mb-1 [&_h2]:text-xl [&_h2]:font-semibold [&_ol]:list-decimal [&_ol]:pl-5 [&_ul]:list-disc [&_ul]:pl-5 [&_td]:min-w-16"
           />
         </div>
       </ScrollArea>

@@ -1,13 +1,25 @@
 import { useEffect, useRef, useState } from 'react'
-import { Plus, Trash2 } from 'lucide-react'
+import { Plus } from 'lucide-react'
+import {
+  DndContext,
+  type DragEndEvent,
+  PointerSensor,
+  closestCenter,
+  useSensor,
+  useSensors,
+} from '@dnd-kit/core'
+import {
+  SortableContext,
+  arrayMove,
+  verticalListSortingStrategy,
+} from '@dnd-kit/sortable'
 
 import { useStore } from '@/store/useStore'
 import { Button } from '@/components/ui/button'
-import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Separator } from '@/components/ui/separator'
-import { cn } from '@/lib/utils'
+import { SortableTodoItem } from '@/components/todo/SortableTodoItem'
 
 interface TodoSectionProps {
   groupId: string
@@ -19,15 +31,18 @@ export function TodoSection({ groupId }: TodoSectionProps) {
   const addTodo = useStore((s) => s.addTodo)
   const toggleTodo = useStore((s) => s.toggleTodo)
   const deleteTodo = useStore((s) => s.deleteTodo)
+  const reorderTodos = useStore((s) => s.reorderTodos)
+  const addTodoTag = useStore((s) => s.addTodoTag)
+  const removeTodoTag = useStore((s) => s.removeTodoTag)
 
   const [text, setText] = useState('')
   const itemRefs = useRef(new Map<string, HTMLDivElement>())
 
   const todos = allTodos.filter((t) => t.groupId === groupId)
-  const sorted = [...todos].sort((a, b) => {
-    if (a.isCompleted !== b.isCompleted) return a.isCompleted ? 1 : -1
-    return a.createdAt - b.createdAt
-  })
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+  )
 
   useEffect(() => {
     if (!activeItemId) return
@@ -43,46 +58,49 @@ export function TodoSection({ groupId }: TodoSectionProps) {
     setText('')
   }
 
+  const handleDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event
+    if (!over || active.id === over.id) return
+    const ids = todos.map((t) => t.id)
+    const oldIndex = ids.indexOf(String(active.id))
+    const newIndex = ids.indexOf(String(over.id))
+    if (oldIndex === -1 || newIndex === -1) return
+    reorderTodos(groupId, arrayMove(ids, oldIndex, newIndex))
+  }
+
   return (
     <div className="flex flex-1 flex-col overflow-hidden">
       <ScrollArea className="flex-1">
-        <div className="mx-auto flex max-w-xl flex-col gap-0.5 p-4">
-          {sorted.map((todo) => (
-            <div
-              key={todo.id}
-              ref={(el) => {
-                if (el) itemRefs.current.set(todo.id, el)
-                else itemRefs.current.delete(todo.id)
-              }}
-              className={cn(
-                'group flex items-center gap-3 rounded-lg px-3 py-2 transition-colors hover:bg-muted',
-                todo.id === activeItemId && 'bg-accent/10 ring-1 ring-accent',
-              )}
+        <div className="mx-auto max-w-xl p-4">
+          <DndContext
+            sensors={sensors}
+            collisionDetection={closestCenter}
+            onDragEnd={handleDragEnd}
+          >
+            <SortableContext
+              items={todos.map((t) => t.id)}
+              strategy={verticalListSortingStrategy}
             >
-              <Checkbox
-                checked={todo.isCompleted}
-                onCheckedChange={() => toggleTodo(todo.id)}
-                aria-label={todo.text}
-              />
-              <span
-                className={cn(
-                  'flex-1 text-sm',
-                  todo.isCompleted && 'text-muted-foreground line-through',
-                )}
-              >
-                {todo.text}
-              </span>
-              <button
-                type="button"
-                aria-label="Görevi sil"
-                onClick={() => deleteTodo(todo.id)}
-                className="rounded-md p-1 opacity-0 hover:bg-destructive/10 hover:text-destructive group-hover:opacity-100"
-              >
-                <Trash2 className="size-3.5" />
-              </button>
-            </div>
-          ))}
-          {sorted.length === 0 && (
+              <div className="flex flex-col gap-0.5">
+                {todos.map((todo) => (
+                  <SortableTodoItem
+                    key={todo.id}
+                    todo={todo}
+                    isActive={todo.id === activeItemId}
+                    onToggle={() => toggleTodo(todo.id)}
+                    onDelete={() => deleteTodo(todo.id)}
+                    onAddTag={(tag) => addTodoTag(todo.id, tag)}
+                    onRemoveTag={(tag) => removeTodoTag(todo.id, tag)}
+                    itemRef={(el) => {
+                      if (el) itemRefs.current.set(todo.id, el)
+                      else itemRefs.current.delete(todo.id)
+                    }}
+                  />
+                ))}
+              </div>
+            </SortableContext>
+          </DndContext>
+          {todos.length === 0 && (
             <p className="px-3 py-6 text-center text-xs text-muted-foreground">
               Henüz görev yok
             </p>

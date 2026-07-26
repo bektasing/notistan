@@ -6,6 +6,8 @@ import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
 import { NotesSection } from '@/components/editor/NotesSection'
 import { TodoSection } from '@/components/todo/TodoSection'
+import { FilteredView } from '@/components/layout/FilteredView'
+import { ExportDialog } from '@/components/layout/ExportDialog'
 
 export function MainPanel() {
   const activeGroupId = useStore((s) => s.activeGroupId)
@@ -13,6 +15,11 @@ export function MainPanel() {
   const group = groups.find((g) => g.id === activeGroupId)
   const activeView = useUIStore((s) => s.activeView)
   const setActiveView = useUIStore((s) => s.setActiveView)
+  const activeTagFilter = useUIStore((s) => s.activeTagFilter)
+
+  if (activeTagFilter) {
+    return <FilteredView tag={activeTagFilter} />
+  }
 
   if (!activeGroupId || !group) {
     return (
@@ -27,21 +34,24 @@ export function MainPanel() {
     <div className="flex flex-1 flex-col overflow-hidden">
       <div className="flex items-center justify-between px-4 py-3">
         <h1 className="line-clamp-1 text-sm font-semibold">{group.name}</h1>
-        <div className="flex items-center gap-1 rounded-lg bg-muted p-0.5">
-          <Button
-            variant={activeView === 'notes' ? 'default' : 'ghost'}
-            size="sm"
-            onClick={() => setActiveView('notes')}
-          >
-            Notlar
-          </Button>
-          <Button
-            variant={activeView === 'todos' ? 'default' : 'ghost'}
-            size="sm"
-            onClick={() => setActiveView('todos')}
-          >
-            Görevler
-          </Button>
+        <div className="flex items-center gap-3">
+          <div className="flex items-center gap-1 rounded-lg bg-muted p-0.5">
+            <Button
+              variant={activeView === 'notes' ? 'default' : 'ghost'}
+              size="sm"
+              onClick={() => setActiveView('notes')}
+            >
+              Notlar
+            </Button>
+            <Button
+              variant={activeView === 'todos' ? 'default' : 'ghost'}
+              size="sm"
+              onClick={() => setActiveView('todos')}
+            >
+              Görevler
+            </Button>
+          </div>
+          <ExportDialog />
         </div>
       </div>
       <Separator />

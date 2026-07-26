@@ -1,8 +1,9 @@
 import { useState } from 'react'
-import { Folder, Plus, Trash2 } from 'lucide-react'
+import { Folder, Plus, Tag as TagIcon, Trash2 } from 'lucide-react'
 
 import { useStore } from '@/store/useStore'
 import { useUIStore } from '@/store/useUIStore'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Separator } from '@/components/ui/separator'
@@ -14,22 +15,39 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { ThemeToggle } from '@/components/layout/ThemeToggle'
 import { cn } from '@/lib/utils'
 
 export function Sidebar() {
   const groups = useStore((s) => s.groups)
+  const notes = useStore((s) => s.notes)
+  const todos = useStore((s) => s.todos)
   const activeGroupId = useStore((s) => s.activeGroupId)
   const addGroup = useStore((s) => s.addGroup)
   const deleteGroup = useStore((s) => s.deleteGroup)
   const setActiveGroup = useStore((s) => s.setActiveGroup)
   const setActiveView = useUIStore((s) => s.setActiveView)
+  const activeTagFilter = useUIStore((s) => s.activeTagFilter)
+  const setActiveTagFilter = useUIStore((s) => s.setActiveTagFilter)
 
   const [dialogOpen, setDialogOpen] = useState(false)
   const [name, setName] = useState('')
 
+  const allTags = Array.from(
+    new Set([
+      ...notes.flatMap((note) => note.tags ?? []),
+      ...todos.flatMap((todo) => todo.tags ?? []),
+    ]),
+  ).sort((a, b) => a.localeCompare(b))
+
   const handleSelect = (groupId: string) => {
     setActiveGroup(groupId)
     setActiveView('notes')
+    setActiveTagFilter(null)
+  }
+
+  const handleToggleFilter = (tag: string) => {
+    setActiveTagFilter(activeTagFilter === tag ? null : tag)
   }
 
   const handleCreate = () => {
@@ -92,9 +110,34 @@ export function Sidebar() {
             </p>
           )}
         </div>
+        {allTags.length > 0 && (
+          <>
+            <Separator />
+            <div className="px-4 py-2">
+              <span className="text-xs font-medium text-muted-foreground">
+                Filtreler
+              </span>
+            </div>
+            <div className="flex flex-wrap gap-1.5 px-3 pb-3">
+              {allTags.map((tag) => (
+                <Badge
+                  key={tag}
+                  variant={activeTagFilter === tag ? 'default' : 'secondary'}
+                  render={
+                    <button type="button" onClick={() => handleToggleFilter(tag)} />
+                  }
+                  className="cursor-pointer gap-1"
+                >
+                  <TagIcon className="size-3" />
+                  {tag}
+                </Badge>
+              ))}
+            </div>
+          </>
+        )}
       </ScrollArea>
       <Separator />
-      <div className="p-2">
+      <div className="flex flex-col gap-1 p-2">
         <Button
           variant="ghost"
           className="w-full justify-start"
@@ -103,6 +146,8 @@ export function Sidebar() {
           <Plus data-icon="inline-start" />
           Yeni Grup Ekle
         </Button>
+        <Separator className="my-1" />
+        <ThemeToggle />
       </div>
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>

@@ -67,6 +67,24 @@ export const useStore = create<AppState>()(
           activeItemId: state.activeItemId === id ? null : state.activeItemId,
         })),
 
+      addNoteTag: (id, tag) =>
+        set((state) => ({
+          notes: state.notes.map((note) =>
+            note.id === id && !note.tags?.includes(tag)
+              ? { ...note, tags: [...(note.tags ?? []), tag] }
+              : note,
+          ),
+        })),
+
+      removeNoteTag: (id, tag) =>
+        set((state) => ({
+          notes: state.notes.map((note) =>
+            note.id === id
+              ? { ...note, tags: (note.tags ?? []).filter((t) => t !== tag) }
+              : note,
+          ),
+        })),
+
       addTodo: (groupId, text) =>
         set((state) => ({
           todos: [
@@ -92,6 +110,36 @@ export const useStore = create<AppState>()(
         set((state) => ({
           todos: state.todos.filter((todo) => todo.id !== id),
           activeItemId: state.activeItemId === id ? null : state.activeItemId,
+        })),
+
+      reorderTodos: (groupId, orderedIds) =>
+        set((state) => {
+          const position = new Map(orderedIds.map((id, index) => [id, index]))
+          const otherTodos = state.todos.filter((todo) => todo.groupId !== groupId)
+          const reordered = state.todos
+            .filter((todo) => todo.groupId === groupId)
+            .sort(
+              (a, b) => (position.get(a.id) ?? 0) - (position.get(b.id) ?? 0),
+            )
+          return { todos: [...otherTodos, ...reordered] }
+        }),
+
+      addTodoTag: (id, tag) =>
+        set((state) => ({
+          todos: state.todos.map((todo) =>
+            todo.id === id && !todo.tags?.includes(tag)
+              ? { ...todo, tags: [...(todo.tags ?? []), tag] }
+              : todo,
+          ),
+        })),
+
+      removeTodoTag: (id, tag) =>
+        set((state) => ({
+          todos: state.todos.map((todo) =>
+            todo.id === id
+              ? { ...todo, tags: (todo.tags ?? []).filter((t) => t !== tag) }
+              : todo,
+          ),
         })),
 
       setActiveGroup: (groupId) => set({ activeGroupId: groupId, activeItemId: null }),

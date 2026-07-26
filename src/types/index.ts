@@ -11,6 +11,7 @@ export interface Note {
   title: string;
   content: string;
   updatedAt: number;
+  tags?: string[];
 }
 
 export interface Todo {
@@ -19,6 +20,7 @@ export interface Todo {
   text: string;
   isCompleted: boolean;
   createdAt: number;
+  tags?: string[];
 }
 
 export interface AppState {
@@ -34,9 +36,14 @@ export interface AppState {
   addNote: (groupId: string, title: string) => void;
   updateNote: (id: string, content: string, title?: string) => void;
   deleteNote: (id: string) => void;
+  addNoteTag: (id: string, tag: string) => void;
+  removeNoteTag: (id: string, tag: string) => void;
   addTodo: (groupId: string, text: string) => void;
   toggleTodo: (id: string) => void;
   deleteTodo: (id: string) => void;
+  reorderTodos: (groupId: string, orderedIds: string[]) => void;
+  addTodoTag: (id: string, tag: string) => void;
+  removeTodoTag: (id: string, tag: string) => void;
   setActiveGroup: (groupId: string | null) => void;
   setActiveItem: (itemId: string | null) => void;
 }
