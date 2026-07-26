@@ -1,0 +1,106 @@
+import { useEffect, useState } from 'react'
+import { FileText, ListTodo } from 'lucide-react'
+
+import type { Note, Todo } from '@/types'
+import { useStore } from '@/store/useStore'
+import { useUIStore } from '@/store/useUIStore'
+import {
+  Command,
+  CommandDialog,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from '@/components/ui/command'
+import { stripHtml } from '@/lib/utils'
+
+export function CommandPalette() {
+  const [open, setOpen] = useState(false)
+  const notes = useStore((s) => s.notes)
+  const todos = useStore((s) => s.todos)
+  const setActiveGroup = useStore((s) => s.setActiveGroup)
+  const setActiveItem = useStore((s) => s.setActiveItem)
+  const setActiveView = useUIStore((s) => s.setActiveView)
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault()
+        setOpen((prev) => !prev)
+      }
+    }
+    document.addEventListener('keydown', handleKeyDown)
+    return () => document.removeEventListener('keydown', handleKeyDown)
+  }, [])
+
+  const handleSelectNote = (note: Note) => {
+    setActiveGroup(note.groupId)
+    setActiveView('notes')
+    setActiveItem(note.id)
+    setOpen(false)
+  }
+
+  const handleSelectTodo = (todo: Todo) => {
+    setActiveGroup(todo.groupId)
+    setActiveView('todos')
+    setActiveItem(todo.id)
+    setOpen(false)
+  }
+
+  return (
+    <CommandDialog
+      open={open}
+      onOpenChange={setOpen}
+      title="Notistan Arama"
+      description="Notlarda ve görevlerde ara"
+    >
+      <Command>
+        <CommandInput placeholder="Not veya görev ara..." />
+        <CommandList>
+          <CommandEmpty>Sonuç bulunamadı.</CommandEmpty>
+          {notes.length > 0 && (
+            <CommandGroup heading="Notlar">
+              {notes.map((note) => {
+                const snippet = stripHtml(note.content)
+                return (
+                  <CommandItem
+                    key={note.id}
+                    value={`${note.title} ${snippet}`}
+                    onSelect={() => handleSelectNote(note)}
+                  >
+                    <FileText />
+                    <div className="flex flex-col overflow-hidden">
+                      <span className="truncate">
+                        {note.title || 'Başlıksız not'}
+                      </span>
+                      {snippet && (
+                        <span className="truncate text-xs text-muted-foreground">
+                          {snippet}
+                        </span>
+                      )}
+                    </div>
+                  </CommandItem>
+                )
+              })}
+            </CommandGroup>
+          )}
+          {todos.length > 0 && (
+            <CommandGroup heading="Görevler">
+              {todos.map((todo) => (
+                <CommandItem
+                  key={todo.id}
+                  value={todo.text}
+                  onSelect={() => handleSelectTodo(todo)}
+                >
+                  <ListTodo />
+                  <span className="truncate">{todo.text}</span>
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          )}
+        </CommandList>
+      </Command>
+    </CommandDialog>
+  )
+}

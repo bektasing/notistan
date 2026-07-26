@@ -1,0 +1,42 @@
+export interface Group {
+  id: string;
+  name: string;
+  icon?: string;
+  createdAt: number;
+}
+
+export interface Note {
+  id: string;
+  groupId: string;
+  title: string;
+  content: string;
+  updatedAt: number;
+}
+
+export interface Todo {
+  id: string;
+  groupId: string;
+  text: string;
+  isCompleted: boolean;
+  createdAt: number;
+}
+
+export interface AppState {
+  groups: Group[];
+  notes: Note[];
+  todos: Todo[];
+  activeGroupId: string | null;
+  activeItemId: string | null;
+
+  // CRUD Aksiyonları
+  addGroup: (name: string, icon?: string) => void;
+  deleteGroup: (id: string) => void;
+  addNote: (groupId: string, title: string) => void;
+  updateNote: (id: string, content: string, title?: string) => void;
+  deleteNote: (id: string) => void;
+  addTodo: (groupId: string, text: string) => void;
+  toggleTodo: (id: string) => void;
+  deleteTodo: (id: string) => void;
+  setActiveGroup: (groupId: string | null) => void;
+  setActiveItem: (itemId: string | null) => void;
+}

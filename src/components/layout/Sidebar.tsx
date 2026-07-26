@@ -1,0 +1,135 @@
+import { useState } from 'react'
+import { Folder, Plus, Trash2 } from 'lucide-react'
+
+import { useStore } from '@/store/useStore'
+import { useUIStore } from '@/store/useUIStore'
+import { Button } from '@/components/ui/button'
+import { ScrollArea } from '@/components/ui/scroll-area'
+import { Separator } from '@/components/ui/separator'
+import { Input } from '@/components/ui/input'
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import { cn } from '@/lib/utils'
+
+export function Sidebar() {
+  const groups = useStore((s) => s.groups)
+  const activeGroupId = useStore((s) => s.activeGroupId)
+  const addGroup = useStore((s) => s.addGroup)
+  const deleteGroup = useStore((s) => s.deleteGroup)
+  const setActiveGroup = useStore((s) => s.setActiveGroup)
+  const setActiveView = useUIStore((s) => s.setActiveView)
+
+  const [dialogOpen, setDialogOpen] = useState(false)
+  const [name, setName] = useState('')
+
+  const handleSelect = (groupId: string) => {
+    setActiveGroup(groupId)
+    setActiveView('notes')
+  }
+
+  const handleCreate = () => {
+    const trimmed = name.trim()
+    if (!trimmed) return
+    addGroup(trimmed)
+    setName('')
+    setDialogOpen(false)
+  }
+
+  return (
+    <div className="flex w-64 shrink-0 flex-col border-r border-border bg-muted/20">
+      <div className="px-4 py-3">
+        <h2 className="text-sm font-semibold">Notistan</h2>
+      </div>
+      <Separator />
+      <ScrollArea className="flex-1">
+        <div className="flex flex-col gap-0.5 p-2">
+          {groups.map((group) => (
+            <div
+              key={group.id}
+              role="button"
+              tabIndex={0}
+              onClick={() => handleSelect(group.id)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault()
+                  handleSelect(group.id)
+                }
+              }}
+              className={cn(
+                'group flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 text-sm transition-colors hover:bg-muted',
+                group.id === activeGroupId && 'bg-muted font-medium',
+              )}
+            >
+              <Folder className="size-4 shrink-0 text-muted-foreground" />
+              <span className="line-clamp-1 flex-1 text-left">{group.name}</span>
+              <button
+                type="button"
+                aria-label="Grubu sil"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  if (
+                    window.confirm(
+                      'Bu grup ve içindeki tüm not ile görevler silinsin mi?',
+                    )
+                  ) {
+                    deleteGroup(group.id)
+                  }
+                }}
+                className="rounded-md p-1 opacity-0 hover:bg-destructive/10 hover:text-destructive group-hover:opacity-100"
+              >
+                <Trash2 className="size-3.5" />
+              </button>
+            </div>
+          ))}
+          {groups.length === 0 && (
+            <p className="px-2.5 py-6 text-center text-xs text-muted-foreground">
+              Henüz grup yok
+            </p>
+          )}
+        </div>
+      </ScrollArea>
+      <Separator />
+      <div className="p-2">
+        <Button
+          variant="ghost"
+          className="w-full justify-start"
+          onClick={() => setDialogOpen(true)}
+        >
+          <Plus data-icon="inline-start" />
+          Yeni Grup Ekle
+        </Button>
+      </div>
+
+      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Yeni Grup</DialogTitle>
+          </DialogHeader>
+          <Input
+            autoFocus
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault()
+                handleCreate()
+              }
+            }}
+            placeholder="Grup adı"
+          />
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setDialogOpen(false)}>
+              İptal
+            </Button>
+            <Button onClick={handleCreate}>Oluştur</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  )
+}
