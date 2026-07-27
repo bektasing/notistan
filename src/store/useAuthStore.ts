@@ -1,0 +1,109 @@
+import { create } from 'zustand'
+import type { Session } from '@supabase/supabase-js'
+
+import { supabase, isSupabaseConfigured } from '@/lib/supabase'
+import { useStore } from '@/store/useStore'
+import { pushToCloud, syncWithCloud } from '@/lib/sync'
+
+export type SyncStatus = 'offline' | 'syncing' | 'synced' | 'error'
+
+interface AuthState {
+  session: Session | null
+  syncStatus: SyncStatus
+  authError: string | null
+  signInWithMagicLink: (email: string) => Promise<void>
+  signInWithPassword: (email: string, password: string) => Promise<void>
+  signUpWithPassword: (email: string, password: string) => Promise<void>
+  signOut: () => Promise<void>
+  clearAuthError: () => void
+}
+
+let initialized = false
+let unsubscribeStore: (() => void) | null = null
+let pushTimer: ReturnType<typeof setTimeout> | null = null
+
+export const useAuthStore = create<AuthState>()((set) => ({
+  session: null,
+  syncStatus: 'offline',
+  authError: null,
+
+  signInWithMagicLink: async (email) => {
+    if (!supabase) throw new Error('Supabase yapılandırılmadı')
+    const { error } = await supabase.auth.signInWithOtp({
+      email,
+      options: { shouldCreateUser: true },
+    })
+    if (error) throw error
+  },
+
+  signInWithPassword: async (email, password) => {
+    if (!supabase) throw new Error('Supabase yapılandırılmadı')
+    const { error } = await supabase.auth.signInWithPassword({ email, password })
+    if (error) throw error
+  },
+
+  signUpWithPassword: async (email, password) => {
+    if (!supabase) throw new Error('Supabase yapılandırılmadı')
+    const { error } = await supabase.auth.signUp({ email, password })
+    if (error) throw error
+  },
+
+  signOut: async () => {
+    if (!supabase) return
+    await supabase.auth.signOut()
+  },
+
+  clearAuthError: () => set({ authError: null }),
+}))
+
+function stopWatchingLocalStore() {
+  unsubscribeStore?.()
+  unsubscribeStore = null
+  if (pushTimer) clearTimeout(pushTimer)
+  pushTimer = null
+}
+
+function startWatchingLocalStore(userId: string) {
+  stopWatchingLocalStore()
+  unsubscribeStore = useStore.subscribe(() => {
+    useAuthStore.setState({ syncStatus: 'syncing' })
+    if (pushTimer) clearTimeout(pushTimer)
+    pushTimer = setTimeout(() => {
+      pushToCloud(userId)
+        .then(() => useAuthStore.setState({ syncStatus: 'synced' }))
+        .catch(() => useAuthStore.setState({ syncStatus: 'error' }))
+    }, 1500)
+  })
+}
+
+async function handleSessionStart(userId: string) {
+  useAuthStore.setState({ syncStatus: 'syncing' })
+  try {
+    await syncWithCloud(userId)
+    useAuthStore.setState({ syncStatus: 'synced' })
+  } catch {
+    useAuthStore.setState({ syncStatus: 'error' })
+  }
+  startWatchingLocalStore(userId)
+}
+
+export function initAuth() {
+  if (!isSupabaseConfigured || !supabase) return
+  if (initialized) return
+  initialized = true
+
+  supabase.auth.getSession().then(({ data }) => {
+    useAuthStore.setState({ session: data.session })
+    if (data.session) handleSessionStart(data.session.user.id)
+  })
+
+  supabase.auth.onAuthStateChange((_event, session) => {
+    useAuthStore.setState({ session })
+    if (session) {
+      handleSessionStart(session.user.id)
+    } else {
+      stopWatchingLocalStore()
+      useAuthStore.setState({ syncStatus: 'offline' })
+    }
+  })
+}

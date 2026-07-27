@@ -17,6 +17,7 @@ import {
 } from '@/components/ui/dialog'
 import { ThemeToggle } from '@/components/layout/ThemeToggle'
 import { SettingsDialog } from '@/components/layout/SettingsDialog'
+import { CloudSyncDialog } from '@/components/layout/CloudSyncDialog'
 import { APP_VERSION } from '@/lib/version'
 import { cn } from '@/lib/utils'
 
@@ -150,6 +151,7 @@ export function Sidebar() {
         </Button>
         <Separator className="my-1" />
         <ThemeToggle />
+        <CloudSyncDialog />
         <SettingsDialog />
         <p className="px-2.5 pt-1 text-center text-xs text-muted-foreground">
           Notistan v{APP_VERSION}

@@ -51,7 +51,7 @@ export const KanbanCardVisual = forwardRef<HTMLDivElement, KanbanCardVisualProps
         {...rest}
         onClick={() => onOpenDetail?.()}
         className={cn(
-          'group flex cursor-grab flex-col gap-2 rounded-lg border border-border bg-card p-3 text-sm shadow-sm transition-colors hover:border-foreground/20 active:cursor-grabbing',
+          'group flex cursor-grab flex-col gap-2 overflow-hidden rounded-lg border border-border bg-card p-3 text-sm shadow-sm transition-colors hover:border-foreground/20 active:cursor-grabbing',
           isDragging && 'opacity-40',
           isOverlay && 'rotate-2 shadow-lg',
           isActive && 'ring-1 ring-accent',
@@ -59,6 +59,13 @@ export const KanbanCardVisual = forwardRef<HTMLDivElement, KanbanCardVisualProps
           className,
         )}
       >
+        {todo.coverImage && (
+          <img
+            src={todo.coverImage}
+            alt=""
+            className="-mx-3 -mt-3 h-28 w-[calc(100%+1.5rem)] object-cover"
+          />
+        )}
         <div className="flex items-start justify-between gap-2">
           <p className="line-clamp-3 flex-1 font-medium">{todo.text}</p>
           {onDelete && (

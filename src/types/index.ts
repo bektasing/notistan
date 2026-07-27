@@ -33,6 +33,7 @@ export interface Todo {
   subtasks: Subtask[];
   details: string;
   startedAt: number | null;
+  coverImage?: string;
 }
 
 export interface AppState {
@@ -59,6 +60,7 @@ export interface AppState {
   toggleSubtask: (todoId: string, subtaskId: string) => void;
   deleteSubtask: (todoId: string, subtaskId: string) => void;
   updateTodoDetails: (todoId: string, details: string) => void;
+  setTodoCoverImage: (todoId: string, url: string | null) => void;
   addTodoTag: (id: string, tag: string) => void;
   removeTodoTag: (id: string, tag: string) => void;
   setActiveGroup: (groupId: string | null) => void;

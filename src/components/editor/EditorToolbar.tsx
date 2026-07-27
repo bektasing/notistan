@@ -2,8 +2,10 @@ import {
   Bold,
   Heading2,
   Highlighter,
+  ImagePlus,
   Italic,
   List,
+  LoaderCircle,
   Redo2,
   Table as TableIcon,
   Undo2,
@@ -14,6 +16,8 @@ import { Separator } from '@/components/ui/separator'
 
 interface EditorToolbarProps {
   onCommand: (command: string, value?: string) => void
+  onInsertImageClick: () => void
+  uploadingImage: boolean
 }
 
 const HISTORY_TOOLS = [
@@ -31,10 +35,14 @@ function ToolbarButton({
   icon: Icon,
   label,
   onClick,
+  disabled,
+  spin,
 }: {
   icon: typeof Bold
   label: string
   onClick: () => void
+  disabled?: boolean
+  spin?: boolean
 }) {
   return (
     <Button
@@ -43,15 +51,20 @@ function ToolbarButton({
       size="icon-sm"
       aria-label={label}
       title={label}
+      disabled={disabled}
       onMouseDown={(e) => e.preventDefault()}
       onClick={onClick}
     >
-      <Icon />
+      <Icon className={spin ? 'animate-spin' : undefined} />
     </Button>
   )
 }
 
-export function EditorToolbar({ onCommand }: EditorToolbarProps) {
+export function EditorToolbar({
+  onCommand,
+  onInsertImageClick,
+  uploadingImage,
+}: EditorToolbarProps) {
   return (
     <div className="flex items-center gap-1 px-2 py-1.5">
       {HISTORY_TOOLS.map(({ command, icon, label }) => (
@@ -86,6 +99,14 @@ export function EditorToolbar({ onCommand }: EditorToolbarProps) {
         icon={TableIcon}
         label="Tablo Ekle"
         onClick={() => onCommand('insertTable')}
+      />
+      <Separator orientation="vertical" className="mx-1 h-5" />
+      <ToolbarButton
+        icon={uploadingImage ? LoaderCircle : ImagePlus}
+        label="Görsel Ekle"
+        onClick={onInsertImageClick}
+        disabled={uploadingImage}
+        spin={uploadingImage}
       />
     </div>
   )

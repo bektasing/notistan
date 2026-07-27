@@ -202,6 +202,13 @@ export const useStore = create<AppState>()(
           ),
         })),
 
+      setTodoCoverImage: (todoId, url) =>
+        set((state) => ({
+          todos: state.todos.map((todo) =>
+            todo.id === todoId ? { ...todo, coverImage: url ?? undefined } : todo,
+          ),
+        })),
+
       addTodoTag: (id, tag) =>
         set((state) => ({
           todos: state.todos.map((todo) =>

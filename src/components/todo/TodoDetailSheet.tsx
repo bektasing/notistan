@@ -1,7 +1,9 @@
-import { useEffect, useState } from 'react'
-import { Plus, Trash2 } from 'lucide-react'
+import { useEffect, useRef, useState, type ChangeEvent } from 'react'
+import { ImagePlus, LoaderCircle, Plus, Trash2, X } from 'lucide-react'
 
 import { useStore } from '@/store/useStore'
+import { useAuthStore } from '@/store/useAuthStore'
+import { uploadImage } from '@/lib/image-upload'
 import { useDebouncedCallback } from '@/hooks/use-debounced-callback'
 import {
   Sheet,
@@ -28,10 +30,15 @@ export function TodoDetailSheet({ todoId, onClose }: TodoDetailSheetProps) {
   const toggleSubtask = useStore((s) => s.toggleSubtask)
   const deleteSubtask = useStore((s) => s.deleteSubtask)
   const updateTodoDetails = useStore((s) => s.updateTodoDetails)
+  const setTodoCoverImage = useStore((s) => s.setTodoCoverImage)
+  const session = useAuthStore((s) => s.session)
 
   const todo = todos.find((t) => t.id === todoId) ?? null
   const [subtaskText, setSubtaskText] = useState('')
   const [details, setDetails] = useState('')
+  const coverInputRef = useRef<HTMLInputElement>(null)
+  const [uploadingCover, setUploadingCover] = useState(false)
+  const [coverError, setCoverError] = useState<string | null>(null)
 
   useEffect(() => {
     setDetails(todo?.details ?? '')
@@ -56,6 +63,31 @@ export function TodoDetailSheet({ todoId, onClose }: TodoDetailSheetProps) {
     setSubtaskText('')
   }
 
+  const handleCoverButtonClick = () => {
+    if (!session) {
+      setCoverError('Kapak fotoğrafı için önce bulut hesabınıza giriş yapın')
+      return
+    }
+    coverInputRef.current?.click()
+  }
+
+  const handleCoverFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file || !todo || !session) return
+
+    setCoverError(null)
+    setUploadingCover(true)
+    try {
+      const url = await uploadImage(file, session.user.id)
+      setTodoCoverImage(todo.id, url)
+    } catch (err) {
+      setCoverError(err instanceof Error ? err.message : 'Görsel yüklenemedi')
+    } finally {
+      setUploadingCover(false)
+    }
+  }
+
   const subtasks = todo?.subtasks ?? []
   const completedCount = subtasks.filter((subtask) => subtask.isCompleted).length
   const progress =
@@ -74,6 +106,50 @@ export function TodoDetailSheet({ todoId, onClose }: TodoDetailSheetProps) {
             </SheetHeader>
 
             <div className="flex flex-col gap-4 px-4">
+              <div className="flex flex-col gap-2">
+                <h4 className="text-sm font-medium">Kapak Fotoğrafı</h4>
+                {todo.coverImage ? (
+                  <div className="group relative overflow-hidden rounded-lg border border-border">
+                    <img
+                      src={todo.coverImage}
+                      alt=""
+                      className="h-32 w-full object-cover"
+                    />
+                    <button
+                      type="button"
+                      aria-label="Kapak fotoğrafını kaldır"
+                      onClick={() => setTodoCoverImage(todo.id, null)}
+                      className="absolute top-1.5 right-1.5 rounded-md bg-background/80 p-1 opacity-0 hover:bg-destructive/10 hover:text-destructive group-hover:opacity-100"
+                    >
+                      <X className="size-3.5" />
+                    </button>
+                  </div>
+                ) : (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="w-fit"
+                    disabled={uploadingCover}
+                    onClick={handleCoverButtonClick}
+                  >
+                    {uploadingCover ? (
+                      <LoaderCircle className="animate-spin" />
+                    ) : (
+                      <ImagePlus />
+                    )}
+                    Kapak Fotoğrafı Ekle
+                  </Button>
+                )}
+                <input
+                  ref={coverInputRef}
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={handleCoverFileChange}
+                />
+                {coverError && <p className="text-xs text-destructive">{coverError}</p>}
+              </div>
+
               {subtasks.length > 0 && (
                 <div className="flex flex-col gap-1.5">
                   <Progress value={progress} className="h-1.5" />

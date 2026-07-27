@@ -1,8 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { NotebookPen } from 'lucide-react'
 
 import type { Note } from '@/types'
 import { useStore } from '@/store/useStore'
+import { useAuthStore } from '@/store/useAuthStore'
+import { uploadImage } from '@/lib/image-upload'
 import { useDebouncedCallback } from '@/hooks/use-debounced-callback'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Separator } from '@/components/ui/separator'
@@ -27,9 +29,13 @@ export function NoteEditor({ note }: NoteEditorProps) {
   const updateNote = useStore((s) => s.updateNote)
   const addNoteTag = useStore((s) => s.addNoteTag)
   const removeNoteTag = useStore((s) => s.removeNoteTag)
+  const session = useAuthStore((s) => s.session)
   const contentRef = useRef<HTMLDivElement>(null)
+  const imageInputRef = useRef<HTMLInputElement>(null)
   const [title, setTitle] = useState(note?.title ?? '')
   const [inTable, setInTable] = useState(false)
+  const [uploadingImage, setUploadingImage] = useState(false)
+  const [imageError, setImageError] = useState<string | null>(null)
 
   useEffect(() => {
     setTitle(note?.title ?? '')
@@ -91,6 +97,37 @@ export function NoteEditor({ note }: NoteEditorProps) {
     handleContentInput()
   }
 
+  const handleInsertImageClick = () => {
+    if (!session) {
+      setImageError('Görsel eklemek için önce bulut hesabınıza giriş yapın')
+      return
+    }
+    imageInputRef.current?.click()
+  }
+
+  const handleImageFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file || !session) return
+
+    setImageError(null)
+    setUploadingImage(true)
+    try {
+      const url = await uploadImage(file, session.user.id)
+      document.execCommand(
+        'insertHTML',
+        false,
+        `<img src="${url}" alt="" class="max-w-full rounded-lg" />`,
+      )
+      contentRef.current?.focus()
+      handleContentInput()
+    } catch (err) {
+      setImageError(err instanceof Error ? err.message : 'Görsel yüklenemedi')
+    } finally {
+      setUploadingImage(false)
+    }
+  }
+
   if (!note) {
     return (
       <div className="flex flex-1 flex-col items-center justify-center gap-2 text-muted-foreground">
@@ -102,7 +139,21 @@ export function NoteEditor({ note }: NoteEditorProps) {
 
   return (
     <div className="flex flex-1 flex-col overflow-hidden">
-      <EditorToolbar onCommand={handleCommand} />
+      <EditorToolbar
+        onCommand={handleCommand}
+        onInsertImageClick={handleInsertImageClick}
+        uploadingImage={uploadingImage}
+      />
+      <input
+        ref={imageInputRef}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        onChange={handleImageFileChange}
+      />
+      {imageError && (
+        <p className="px-2 pb-1 text-xs text-destructive">{imageError}</p>
+      )}
       <Separator />
       {inTable && (
         <TableToolbar
