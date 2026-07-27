@@ -5,7 +5,8 @@ import { useUIStore } from '@/store/useUIStore'
 import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
 import { NotesSection } from '@/components/editor/NotesSection'
-import { KanbanBoard } from '@/components/todo/KanbanBoard'
+import { TodoModule } from '@/components/todo/TodoModule'
+import { TodoViewToggle } from '@/components/todo/TodoViewToggle'
 import { FilteredView } from '@/components/layout/FilteredView'
 import { ExportDialog } from '@/components/layout/ExportDialog'
 
@@ -51,6 +52,7 @@ export function MainPanel() {
               Görevler
             </Button>
           </div>
+          {activeView === 'todos' && <TodoViewToggle />}
           <ExportDialog />
         </div>
       </div>
@@ -58,7 +60,7 @@ export function MainPanel() {
       {activeView === 'notes' ? (
         <NotesSection groupId={group.id} />
       ) : (
-        <KanbanBoard groupId={group.id} />
+        <TodoModule groupId={group.id} />
       )}
     </div>
   )

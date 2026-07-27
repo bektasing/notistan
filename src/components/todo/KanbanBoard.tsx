@@ -17,10 +17,10 @@ import { useStore } from '@/store/useStore'
 import { useNow } from '@/hooks/use-now'
 import { KanbanColumn } from '@/components/todo/KanbanColumn'
 import { KanbanCardVisual } from '@/components/todo/KanbanCard'
-import { TodoDetailSheet } from '@/components/todo/TodoDetailSheet'
 
 interface KanbanBoardProps {
   groupId: string
+  onOpenDetail: (id: string) => void
 }
 
 const COLUMNS: { status: TodoStatus; title: string; borderClass: string }[] = [
@@ -35,7 +35,7 @@ function isColumnId(id: string): id is TodoStatus {
   return STATUS_VALUES.includes(id)
 }
 
-export function KanbanBoard({ groupId }: KanbanBoardProps) {
+export function KanbanBoard({ groupId, onOpenDetail }: KanbanBoardProps) {
   const allTodos = useStore((s) => s.todos)
   const activeItemId = useStore((s) => s.activeItemId)
   const moveTodoStatus = useStore((s) => s.moveTodoStatus)
@@ -45,7 +45,6 @@ export function KanbanBoard({ groupId }: KanbanBoardProps) {
   const now = useNow()
 
   const [activeId, setActiveId] = useState<string | null>(null)
-  const [detailTodoId, setDetailTodoId] = useState<string | null>(null)
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
@@ -118,14 +117,13 @@ export function KanbanBoard({ groupId }: KanbanBoardProps) {
             activeItemId={activeItemId}
             showAddInput={column.status === 'todo'}
             groupId={groupId}
-            onOpenDetail={setDetailTodoId}
+            onOpenDetail={onOpenDetail}
           />
         ))}
         <DragOverlay>
           {activeTodo ? <KanbanCardVisual todo={activeTodo} now={now} isOverlay /> : null}
         </DragOverlay>
       </DndContext>
-      <TodoDetailSheet todoId={detailTodoId} onClose={() => setDetailTodoId(null)} />
     </div>
   )
 }

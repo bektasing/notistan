@@ -1,15 +1,31 @@
 import { create } from 'zustand'
+import { persist, createJSONStorage } from 'zustand/middleware'
+
+export type TodoViewMode = 'kanban' | 'table'
 
 interface UIState {
   activeView: 'notes' | 'todos'
   setActiveView: (view: 'notes' | 'todos') => void
   activeTagFilter: string | null
   setActiveTagFilter: (tag: string | null) => void
+  todoViewMode: TodoViewMode
+  setTodoViewMode: (mode: TodoViewMode) => void
 }
 
-export const useUIStore = create<UIState>((set) => ({
-  activeView: 'notes',
-  setActiveView: (view) => set({ activeView: view }),
-  activeTagFilter: null,
-  setActiveTagFilter: (tag) => set({ activeTagFilter: tag }),
-}))
+export const useUIStore = create<UIState>()(
+  persist(
+    (set) => ({
+      activeView: 'notes',
+      setActiveView: (view) => set({ activeView: view }),
+      activeTagFilter: null,
+      setActiveTagFilter: (tag) => set({ activeTagFilter: tag }),
+      todoViewMode: 'kanban',
+      setTodoViewMode: (mode) => set({ todoViewMode: mode }),
+    }),
+    {
+      name: 'notistan-ui-storage',
+      storage: createJSONStorage(() => localStorage),
+      partialize: (state) => ({ todoViewMode: state.todoViewMode }),
+    },
+  ),
+)
