@@ -7,7 +7,7 @@ import { Separator } from '@/components/ui/separator'
 import { NotesSection } from '@/components/editor/NotesSection'
 import { TodoModule } from '@/components/todo/TodoModule'
 import { FilteredView } from '@/components/layout/FilteredView'
-import { SharedNotesView } from '@/components/layout/SharedNotesView'
+import { SharedNoteEditor } from '@/components/layout/SharedNoteEditor'
 
 export function MainPanel() {
   const activeGroupId = useStore((s) => s.activeGroupId)
@@ -29,12 +29,12 @@ export function MainPanel() {
   const activeTagFilter = useUIStore((s) => s.activeTagFilter)
   const activeSection = useUIStore((s) => s.activeSection)
 
-  if (activeSection === 'shared-notes') {
-    return <SharedNotesView />
-  }
-
   if (activeTagFilter) {
     return <FilteredView tag={activeTagFilter} />
+  }
+
+  if (activeSection === 'shared-notes') {
+    return <SharedNoteEditor />
   }
 
   if (!activeGroupId || !group) {

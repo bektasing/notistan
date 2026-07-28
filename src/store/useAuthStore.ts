@@ -11,11 +11,14 @@ interface AuthState {
   session: Session | null
   syncStatus: SyncStatus
   authError: string | null
+  passwordRecoveryActive: boolean
   signInWithPassword: (email: string, password: string) => Promise<void>
   signUpWithPassword: (email: string, password: string) => Promise<void>
   signOut: () => Promise<void>
   deleteAccount: () => Promise<void>
   updatePassword: (newPassword: string) => Promise<void>
+  resetPasswordForEmail: (email: string) => Promise<void>
+  clearPasswordRecovery: () => void
   clearAuthError: () => void
 }
 
@@ -27,6 +30,7 @@ export const useAuthStore = create<AuthState>()((set) => ({
   session: null,
   syncStatus: 'offline',
   authError: null,
+  passwordRecoveryActive: false,
 
   signInWithPassword: async (email, password) => {
     if (!supabase) throw new Error('Supabase yapılandırılmadı')
@@ -56,7 +60,18 @@ export const useAuthStore = create<AuthState>()((set) => ({
     if (!supabase) throw new Error('Supabase yapılandırılmadı')
     const { error } = await supabase.auth.updateUser({ password: newPassword })
     if (error) throw error
+    set({ passwordRecoveryActive: false })
   },
+
+  resetPasswordForEmail: async (email) => {
+    if (!supabase) throw new Error('Supabase yapılandırılmadı')
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: window.location.origin,
+    })
+    if (error) throw error
+  },
+
+  clearPasswordRecovery: () => set({ passwordRecoveryActive: false }),
 
   clearAuthError: () => set({ authError: null }),
 }))
@@ -102,8 +117,11 @@ export function initAuth() {
     if (data.session) handleSessionStart(data.session.user.id)
   })
 
-  supabase.auth.onAuthStateChange((_event, session) => {
+  supabase.auth.onAuthStateChange((event, session) => {
     useAuthStore.setState({ session })
+    if (event === 'PASSWORD_RECOVERY') {
+      useAuthStore.setState({ passwordRecoveryActive: true })
+    }
     if (session) {
       handleSessionStart(session.user.id)
     } else {

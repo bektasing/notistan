@@ -117,6 +117,120 @@
     --sidebar-ring: oklch(0.556 0 0);
 }
 
+.ocean {
+    --background: oklch(0.98 0.014 220);
+    --foreground: oklch(0.28 0.05 235);
+    --card: oklch(0.99 0.008 220);
+    --card-foreground: oklch(0.28 0.05 235);
+    --popover: oklch(0.99 0.008 220);
+    --popover-foreground: oklch(0.28 0.05 235);
+    --primary: oklch(0.55 0.14 231);
+    --primary-foreground: oklch(0.98 0.01 220);
+    --secondary: oklch(0.93 0.025 220);
+    --secondary-foreground: oklch(0.32 0.05 233);
+    --muted: oklch(0.94 0.018 220);
+    --muted-foreground: oklch(0.52 0.04 226);
+    --accent: oklch(0.9 0.05 205);
+    --accent-foreground: oklch(0.28 0.05 235);
+    --destructive: oklch(0.577 0.245 27.325);
+    --border: oklch(0.89 0.02 220);
+    --input: oklch(0.89 0.02 220);
+    --ring: oklch(0.6 0.1 230);
+    --chart-1: oklch(0.75 0.1 220);
+    --chart-2: oklch(0.6 0.12 230);
+    --chart-3: oklch(0.5 0.1 210);
+    --chart-4: oklch(0.4 0.08 235);
+    --chart-5: oklch(0.3 0.06 240);
+    --sidebar: oklch(0.95 0.02 216);
+    --sidebar-foreground: oklch(0.28 0.05 235);
+    --sidebar-primary: oklch(0.55 0.14 231);
+    --sidebar-primary-foreground: oklch(0.98 0.01 220);
+    --sidebar-accent: oklch(0.9 0.05 205);
+    --sidebar-accent-foreground: oklch(0.28 0.05 235);
+    --sidebar-border: oklch(0.87 0.02 220);
+    --sidebar-ring: oklch(0.6 0.1 230);
+}
+
+.forest {
+    --background: oklch(0.97 0.018 140);
+    --foreground: oklch(0.27 0.04 145);
+    --card: oklch(0.98 0.012 140);
+    --card-foreground: oklch(0.27 0.04 145);
+    --popover: oklch(0.98 0.012 140);
+    --popover-foreground: oklch(0.27 0.04 145);
+    --primary: oklch(0.48 0.12 148);
+    --primary-foreground: oklch(0.98 0.01 140);
+    --secondary: oklch(0.92 0.025 140);
+    --secondary-foreground: oklch(0.3 0.05 145);
+    --muted: oklch(0.93 0.02 140);
+    --muted-foreground: oklch(0.49 0.04 140);
+    --accent: oklch(0.88 0.05 120);
+    --accent-foreground: oklch(0.27 0.04 145);
+    --destructive: oklch(0.577 0.245 27.325);
+    --border: oklch(0.87 0.025 140);
+    --input: oklch(0.87 0.025 140);
+    --ring: oklch(0.55 0.1 146);
+    --chart-1: oklch(0.75 0.1 140);
+    --chart-2: oklch(0.6 0.12 145);
+    --chart-3: oklch(0.5 0.11 130);
+    --chart-4: oklch(0.4 0.09 150);
+    --chart-5: oklch(0.3 0.07 155);
+    --sidebar: oklch(0.94 0.02 138);
+    --sidebar-foreground: oklch(0.27 0.04 145);
+    --sidebar-primary: oklch(0.48 0.12 148);
+    --sidebar-primary-foreground: oklch(0.98 0.01 140);
+    --sidebar-accent: oklch(0.88 0.05 120);
+    --sidebar-accent-foreground: oklch(0.27 0.04 145);
+    --sidebar-border: oklch(0.85 0.025 140);
+    --sidebar-ring: oklch(0.55 0.1 146);
+}
+
+.notepad {
+    --background: oklch(0.96 0.035 95);
+    --foreground: oklch(0.32 0.03 65);
+    --card: oklch(0.965 0.032 95);
+    --card-foreground: oklch(0.32 0.03 65);
+    --popover: oklch(0.965 0.032 95);
+    --popover-foreground: oklch(0.32 0.03 65);
+    --primary: oklch(0.42 0.08 50);
+    --primary-foreground: oklch(0.97 0.02 90);
+    --secondary: oklch(0.91 0.04 85);
+    --secondary-foreground: oklch(0.34 0.04 65);
+    --muted: oklch(0.915 0.035 88);
+    --muted-foreground: oklch(0.48 0.035 70);
+    --accent: oklch(0.87 0.06 75);
+    --accent-foreground: oklch(0.32 0.03 65);
+    --destructive: oklch(0.577 0.245 27.325);
+    --border: oklch(0.84 0.04 80);
+    --input: oklch(0.84 0.04 80);
+    --ring: oklch(0.55 0.05 70);
+    --chart-1: oklch(0.75 0.08 80);
+    --chart-2: oklch(0.6 0.08 70);
+    --chart-3: oklch(0.5 0.07 60);
+    --chart-4: oklch(0.4 0.07 55);
+    --chart-5: oklch(0.32 0.05 50);
+    --sidebar: oklch(0.935 0.035 88);
+    --sidebar-foreground: oklch(0.32 0.03 65);
+    --sidebar-primary: oklch(0.42 0.08 50);
+    --sidebar-primary-foreground: oklch(0.97 0.02 90);
+    --sidebar-accent: oklch(0.87 0.06 75);
+    --sidebar-accent-foreground: oklch(0.32 0.03 65);
+    --sidebar-border: oklch(0.82 0.04 80);
+    --sidebar-ring: oklch(0.55 0.05 70);
+}
+
+/* Classic ruled-paper lines behind the note editor's writing area, Notepad theme only. */
+.notepad .note-editor-content {
+    background-image: repeating-linear-gradient(
+        to bottom,
+        transparent 0,
+        transparent 27px,
+        oklch(0.45 0.02 70 / 25%) 27px,
+        oklch(0.45 0.02 70 / 25%) 28px
+    );
+    background-attachment: local;
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

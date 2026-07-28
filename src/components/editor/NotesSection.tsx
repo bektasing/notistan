@@ -8,12 +8,22 @@ interface NotesSectionProps {
 export function NotesSection({ groupId }: NotesSectionProps) {
   const notes = useStore((s) => s.notes)
   const activeItemId = useStore((s) => s.activeItemId)
+  const updateNote = useStore((s) => s.updateNote)
+  const addNoteTag = useStore((s) => s.addNoteTag)
+  const removeNoteTag = useStore((s) => s.removeNoteTag)
 
   const activeNote = notes.find((n) => n.id === activeItemId && n.groupId === groupId) ?? null
 
   return (
     <div className="flex flex-1 overflow-hidden">
-      <NoteEditor note={activeNote} />
+      <NoteEditor
+        note={activeNote}
+        actions={{
+          updateContent: (id, content, title) => updateNote(id, content, title),
+          addTag: addNoteTag,
+          removeTag: removeNoteTag,
+        }}
+      />
     </div>
   )
 }

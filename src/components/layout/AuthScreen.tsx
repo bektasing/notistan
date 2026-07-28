@@ -7,13 +7,14 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
 
-type AuthTab = 'login' | 'register'
+type AuthTab = 'login' | 'register' | 'forgot'
 
 export function AuthScreen() {
   const open = useUIStore((s) => s.authScreenOpen)
   const setOpen = useUIStore((s) => s.setAuthScreenOpen)
   const signInWithPassword = useAuthStore((s) => s.signInWithPassword)
   const signUpWithPassword = useAuthStore((s) => s.signUpWithPassword)
+  const resetPasswordForEmail = useAuthStore((s) => s.resetPasswordForEmail)
 
   const [tab, setTab] = useState<AuthTab>('login')
   const [email, setEmail] = useState('')
@@ -24,6 +25,11 @@ export function AuthScreen() {
   const [error, setError] = useState<string | null>(null)
   const [registered, setRegistered] = useState(false)
 
+  const [resetEmail, setResetEmail] = useState('')
+  const [resetSubmitting, setResetSubmitting] = useState(false)
+  const [resetError, setResetError] = useState<string | null>(null)
+  const [resetSent, setResetSent] = useState(false)
+
   const resetAndClose = () => {
     setOpen(false)
     setTab('login')
@@ -33,6 +39,32 @@ export function AuthScreen() {
     setError(null)
     setRegistered(false)
     setSubmitting(false)
+    setResetEmail('')
+    setResetError(null)
+    setResetSent(false)
+    setResetSubmitting(false)
+  }
+
+  const handleForgotPasswordSubmit = async () => {
+    const trimmedEmail = resetEmail.trim()
+    if (!trimmedEmail) {
+      setResetError('E-posta adresi girin')
+      return
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      setResetError('Geçerli bir e-posta girin')
+      return
+    }
+    setResetSubmitting(true)
+    setResetError(null)
+    try {
+      await resetPasswordForEmail(trimmedEmail)
+      setResetSent(true)
+    } catch (err) {
+      setResetError(err instanceof Error ? err.message : 'Bir şeyler ters gitti')
+    } finally {
+      setResetSubmitting(false)
+    }
   }
 
   useEffect(() => {
@@ -101,36 +133,105 @@ export function AuthScreen() {
           </p>
         </div>
 
-        <div className="flex items-center gap-1 rounded-lg bg-muted p-0.5">
-          <Button
-            type="button"
-            variant={tab === 'login' ? 'default' : 'ghost'}
-            size="sm"
-            className="flex-1"
-            onClick={() => {
-              setTab('login')
-              setError(null)
-              setRegistered(false)
-            }}
-          >
-            Giriş Yap
-          </Button>
-          <Button
-            type="button"
-            variant={tab === 'register' ? 'default' : 'ghost'}
-            size="sm"
-            className="flex-1"
-            onClick={() => {
-              setTab('register')
-              setError(null)
-              setRegistered(false)
-            }}
-          >
-            Kayıt Ol
-          </Button>
-        </div>
+        {tab !== 'forgot' && (
+          <div className="flex items-center gap-1 rounded-lg bg-muted p-0.5">
+            <Button
+              type="button"
+              variant={tab === 'login' ? 'default' : 'ghost'}
+              size="sm"
+              className="flex-1"
+              onClick={() => {
+                setTab('login')
+                setError(null)
+                setRegistered(false)
+              }}
+            >
+              Giriş Yap
+            </Button>
+            <Button
+              type="button"
+              variant={tab === 'register' ? 'default' : 'ghost'}
+              size="sm"
+              className="flex-1"
+              onClick={() => {
+                setTab('register')
+                setError(null)
+                setRegistered(false)
+              }}
+            >
+              Kayıt Ol
+            </Button>
+          </div>
+        )}
 
-        {registered ? (
+        {tab === 'forgot' ? (
+          resetSent ? (
+            <div className="flex flex-col items-center gap-3 rounded-lg border border-border p-4 text-center text-sm text-muted-foreground">
+              <p>
+                <span className="font-medium text-foreground">{resetEmail}</span> adresine bir
+                şifre sıfırlama bağlantısı gönderildi. Gelen kutunuzu kontrol edin.
+              </p>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  setTab('login')
+                  setResetSent(false)
+                }}
+              >
+                Giriş ekranına dön
+              </Button>
+            </div>
+          ) : (
+            <form
+              className="flex flex-col gap-3"
+              onSubmit={(e) => {
+                e.preventDefault()
+                void handleForgotPasswordSubmit()
+              }}
+            >
+              <p className="text-sm text-muted-foreground">
+                E-posta adresinizi girin, şifre sıfırlama bağlantısını gönderelim.
+              </p>
+              <div className="flex flex-col gap-1.5">
+                <label
+                  htmlFor="reset-email"
+                  className="text-xs font-medium text-muted-foreground"
+                >
+                  E-posta
+                </label>
+                <Input
+                  id="reset-email"
+                  type="email"
+                  autoFocus
+                  value={resetEmail}
+                  onChange={(e) => {
+                    setResetEmail(e.target.value)
+                    setResetError(null)
+                  }}
+                  placeholder="ornek@eposta.com"
+                />
+              </div>
+
+              {resetError && <p className="text-xs text-destructive">{resetError}</p>}
+
+              <Button type="submit" disabled={resetSubmitting} className="mt-1">
+                {resetSubmitting ? 'Gönderiliyor...' : 'Sıfırlama Bağlantısı Gönder'}
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  setTab('login')
+                  setResetError(null)
+                }}
+              >
+                Giriş ekranına dön
+              </Button>
+            </form>
+          )
+        ) : registered ? (
           <div className="flex flex-col items-center gap-3 rounded-lg border border-border p-4 text-center text-sm text-muted-foreground">
             <p>
               <span className="font-medium text-foreground">{email}</span> adresine bir
@@ -184,6 +285,20 @@ export function AuthScreen() {
                   {showPassword ? <EyeOff className="size-3.5" /> : <Eye className="size-3.5" />}
                 </button>
               </div>
+              {tab === 'login' && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setResetEmail(email)
+                    setResetError(null)
+                    setResetSent(false)
+                    setTab('forgot')
+                  }}
+                  className="self-end text-xs text-muted-foreground hover:text-foreground hover:underline"
+                >
+                  Şifremi Unuttum?
+                </button>
+              )}
             </div>
 
             {tab === 'register' && (

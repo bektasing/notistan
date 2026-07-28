@@ -1,8 +1,9 @@
-import { useState, type MouseEvent } from 'react'
+import { useEffect, useState, type MouseEvent } from 'react'
 import {
   ChevronRight,
   FileText,
   Folder,
+  LoaderCircle,
   PanelLeftClose,
   PanelLeftOpen,
   Plus,
@@ -13,6 +14,8 @@ import {
 
 import { useStore } from '@/store/useStore'
 import { useUIStore } from '@/store/useUIStore'
+import { useAuthStore } from '@/store/useAuthStore'
+import { useSharedNotesStore } from '@/store/useSharedNotesStore'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { ScrollArea } from '@/components/ui/scroll-area'
@@ -49,10 +52,32 @@ export function Sidebar() {
   const setActiveSection = useUIStore((s) => s.setActiveSection)
   const isSidebarCollapsed = useUIStore((s) => s.isSidebarCollapsed)
   const toggleSidebarCollapsed = useUIStore((s) => s.toggleSidebarCollapsed)
+  const setAuthScreenOpen = useUIStore((s) => s.setAuthScreenOpen)
+
+  const session = useAuthStore((s) => s.session)
+
+  const sharedNotes = useSharedNotesStore((s) => s.notes)
+  const sharedNotesLoading = useSharedNotesStore((s) => s.loading)
+  const activeSharedNoteId = useSharedNotesStore((s) => s.activeNoteId)
+  const fetchSharedNotes = useSharedNotesStore((s) => s.fetchNotes)
+  const createSharedNote = useSharedNotesStore((s) => s.createNote)
+  const selectSharedNote = useSharedNotesStore((s) => s.selectNote)
+  const deleteSharedNote = useSharedNotesStore((s) => s.deleteNote)
+  const resetSharedNotes = useSharedNotesStore((s) => s.reset)
 
   const [dialogOpen, setDialogOpen] = useState(false)
   const [name, setName] = useState('')
   const [expandedGroupIds, setExpandedGroupIds] = useState<Set<string>>(new Set())
+  const [sharedExpanded, setSharedExpanded] = useState(false)
+
+  useEffect(() => {
+    if (session) {
+      void fetchSharedNotes()
+    } else {
+      resetSharedNotes()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- refetch only when the signed-in user changes
+  }, [session?.user.id])
 
   const allTags = Array.from(
     new Set([
@@ -105,6 +130,35 @@ export function Sidebar() {
     else expandGroup(groupId)
   }
 
+  const handleSelectSharedSection = () => {
+    setActiveSection('shared-notes')
+    setSharedExpanded(true)
+  }
+
+  const handleSelectSharedNote = (id: string) => {
+    setActiveSection('shared-notes')
+    selectSharedNote(id)
+    setSharedExpanded(true)
+  }
+
+  const handleAddSharedNote = (e: MouseEvent) => {
+    e.stopPropagation()
+    if (!session) {
+      setAuthScreenOpen(true)
+      return
+    }
+    setActiveSection('shared-notes')
+    setSharedExpanded(true)
+    void createSharedNote(session.user.id, 'Adsız Not')
+  }
+
+  const handleDeleteSharedNote = (id: string, e: MouseEvent) => {
+    e.stopPropagation()
+    if (window.confirm('Bu ortak not silinsin mi?')) {
+      void deleteSharedNote(id)
+    }
+  }
+
   const handleToggleFilter = (tag: string) => {
     setActiveTagFilter(activeTagFilter === tag ? null : tag)
   }
@@ -143,19 +197,107 @@ export function Sidebar() {
       </div>
       <Separator />
       <div className="p-2">
-        <button
-          type="button"
-          onClick={() => setActiveSection('shared-notes')}
+        <div
+          role="button"
+          tabIndex={0}
           title="Ortak Notlar"
+          onClick={handleSelectSharedSection}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault()
+              handleSelectSharedSection()
+            }
+          }}
           className={cn(
-            'flex w-full cursor-pointer items-center rounded-lg py-2 text-sm transition-colors hover:bg-muted',
-            isSidebarCollapsed ? 'justify-center px-2' : 'gap-2 px-2.5',
-            activeSection === 'shared-notes' && 'bg-muted font-medium',
+            'group flex cursor-pointer items-center rounded-lg py-2 text-sm transition-colors hover:bg-muted',
+            isSidebarCollapsed ? 'justify-center px-2' : 'gap-1 px-1.5',
+            activeSection === 'shared-notes' && !activeSharedNoteId && 'bg-muted font-medium',
           )}
         >
+          {!isSidebarCollapsed && (
+            <button
+              type="button"
+              aria-label={sharedExpanded ? 'Ortak notları daralt' : 'Ortak notları genişlet'}
+              onClick={(e) => {
+                e.stopPropagation()
+                setSharedExpanded((v) => !v)
+              }}
+              className="shrink-0 rounded-md p-0.5 text-muted-foreground hover:bg-muted"
+            >
+              <ChevronRight
+                className={cn('size-3.5 transition-transform', sharedExpanded && 'rotate-90')}
+              />
+            </button>
+          )}
           <Users2 className="size-4 shrink-0 text-muted-foreground" />
-          {!isSidebarCollapsed && <span className="flex-1 text-left">Ortak Notlar</span>}
-        </button>
+          {!isSidebarCollapsed && (
+            <>
+              <span className="flex-1 text-left">Ortak Notlar</span>
+              <button
+                type="button"
+                aria-label="Yeni ortak not"
+                onClick={handleAddSharedNote}
+                className="shrink-0 rounded-md p-1 opacity-0 hover:bg-muted group-hover:opacity-100"
+              >
+                <Plus className="size-3.5" />
+              </button>
+            </>
+          )}
+        </div>
+
+        {!isSidebarCollapsed && sharedExpanded && (
+          <div className="flex flex-col gap-0.5 py-0.5 pl-6">
+            {!session && (
+              <p className="px-2.5 py-1.5 text-xs text-muted-foreground">
+                Giriş yapınca ortak notlarınız burada listelenir
+              </p>
+            )}
+            {session && sharedNotesLoading && (
+              <div className="flex items-center justify-center py-2 text-muted-foreground">
+                <LoaderCircle className="size-3.5 animate-spin" />
+              </div>
+            )}
+            {session && !sharedNotesLoading && sharedNotes.length === 0 && (
+              <p className="px-2.5 py-1.5 text-xs text-muted-foreground">Henüz ortak not yok</p>
+            )}
+            {sharedNotes.map((note) => (
+              <div
+                key={note.id}
+                role="button"
+                tabIndex={0}
+                title={note.title || 'Adsız Not'}
+                onClick={() => handleSelectSharedNote(note.id)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault()
+                    handleSelectSharedNote(note.id)
+                  }
+                }}
+                className={cn(
+                  'group flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm transition-colors hover:bg-muted',
+                  note.id === activeSharedNoteId &&
+                    activeSection === 'shared-notes' &&
+                    'bg-muted font-medium',
+                )}
+              >
+                <FileText className="size-3.5 shrink-0 text-muted-foreground" />
+                <span className="line-clamp-1 flex-1 text-left">
+                  {note.title || 'Adsız Not'}
+                </span>
+                {session && note.ownerId === session.user.id && (
+                  <button
+                    type="button"
+                    aria-label="Notu sil"
+                    onClick={(e) => handleDeleteSharedNote(note.id, e)}
+                    className="shrink-0 rounded-md p-1 opacity-0 hover:bg-destructive/10 hover:text-destructive group-hover:opacity-100"
+                  >
+                    <Trash2 className="size-3" />
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
       </div>
       <Separator />
       <ScrollArea className="flex-1">
