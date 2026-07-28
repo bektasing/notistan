@@ -13,7 +13,6 @@ import { Badge } from '@/components/ui/badge'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Separator } from '@/components/ui/separator'
 import { TodoModule } from '@/components/todo/TodoModule'
-import { TodoViewToggle } from '@/components/todo/TodoViewToggle'
 import { isSupabaseConfigured } from '@/lib/supabase'
 import { cn } from '@/lib/utils'
 
@@ -228,7 +227,6 @@ export function SharedNotesView() {
                     Görevler
                   </Button>
                 </div>
-                {tab === 'todos' && <TodoViewToggle />}
                 {saving && (
                   <span className="flex items-center gap-1 text-xs text-muted-foreground">
                     <LoaderCircle className="size-3 animate-spin" />

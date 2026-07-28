@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ChangeEvent } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { NotebookPen } from 'lucide-react'
 
 import type { Note } from '@/types'
@@ -9,12 +9,12 @@ import { useDebouncedCallback } from '@/hooks/use-debounced-callback'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Separator } from '@/components/ui/separator'
 import { EditorToolbar } from '@/components/editor/EditorToolbar'
+import { ImageDropDialog } from '@/components/editor/ImageDropDialog'
 import { TableToolbar } from '@/components/editor/TableToolbar'
 import { TagBar } from '@/components/editor/TagBar'
 import {
   addColumn,
   addRow,
-  createTableHtml,
   deleteColumn,
   deleteRow,
   deleteTable,
@@ -31,9 +31,9 @@ export function NoteEditor({ note }: NoteEditorProps) {
   const removeNoteTag = useStore((s) => s.removeNoteTag)
   const session = useAuthStore((s) => s.session)
   const contentRef = useRef<HTMLDivElement>(null)
-  const imageInputRef = useRef<HTMLInputElement>(null)
   const [title, setTitle] = useState(note?.title ?? '')
   const [inTable, setInTable] = useState(false)
+  const [imageDialogOpen, setImageDialogOpen] = useState(false)
   const [uploadingImage, setUploadingImage] = useState(false)
   const [imageError, setImageError] = useState<string | null>(null)
 
@@ -74,16 +74,6 @@ export function NoteEditor({ note }: NoteEditorProps) {
     debouncedSave(value, contentRef.current?.innerHTML ?? '')
   }
 
-  const handleCommand = (command: string, value?: string) => {
-    if (command === 'insertTable') {
-      document.execCommand('insertHTML', false, createTableHtml())
-    } else {
-      document.execCommand(command, false, value)
-    }
-    contentRef.current?.focus()
-    handleContentInput()
-  }
-
   const withSelectedCell = (
     action: (cell: HTMLTableCellElement) => void,
     keepInTable = true,
@@ -102,13 +92,12 @@ export function NoteEditor({ note }: NoteEditorProps) {
       setImageError('Görsel eklemek için önce bulut hesabınıza giriş yapın')
       return
     }
-    imageInputRef.current?.click()
+    setImageError(null)
+    setImageDialogOpen(true)
   }
 
-  const handleImageFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
-    e.target.value = ''
-    if (!file || !session) return
+  const handleImageFileSelected = async (file: File) => {
+    if (!session) return
 
     setImageError(null)
     setUploadingImage(true)
@@ -121,6 +110,7 @@ export function NoteEditor({ note }: NoteEditorProps) {
       )
       contentRef.current?.focus()
       handleContentInput()
+      setImageDialogOpen(false)
     } catch (err) {
       setImageError(err instanceof Error ? err.message : 'Görsel yüklenemedi')
     } finally {
@@ -140,18 +130,20 @@ export function NoteEditor({ note }: NoteEditorProps) {
   return (
     <div className="flex flex-1 flex-col overflow-hidden">
       <EditorToolbar
-        onCommand={handleCommand}
         onInsertImageClick={handleInsertImageClick}
         uploadingImage={uploadingImage}
       />
-      <input
-        ref={imageInputRef}
-        type="file"
-        accept="image/*"
-        className="hidden"
-        onChange={handleImageFileChange}
+      <ImageDropDialog
+        open={imageDialogOpen}
+        onOpenChange={(next) => {
+          setImageDialogOpen(next)
+          if (!next) setImageError(null)
+        }}
+        onFileSelected={(file) => void handleImageFileSelected(file)}
+        uploading={uploadingImage}
+        error={imageError}
       />
-      {imageError && (
+      {imageError && !imageDialogOpen && (
         <p className="px-2 pb-1 text-xs text-destructive">{imageError}</p>
       )}
       <Separator />

@@ -34,7 +34,7 @@ export function CloudSyncStatusIcon({ status }: { status: SyncStatus }) {
   return <CloudOff className="size-4 text-muted-foreground" />
 }
 
-export function CloudSyncDialog() {
+export function CloudSyncDialog({ iconOnly = false }: { iconOnly?: boolean }) {
   const session = useAuthStore((s) => s.session)
   const syncStatus = useAuthStore((s) => s.syncStatus)
   const signOut = useAuthStore((s) => s.signOut)
@@ -65,11 +65,21 @@ export function CloudSyncDialog() {
 
   return (
     <>
-      <Button variant="ghost" className="w-full justify-start" onClick={handleClick}>
+      <Button
+        variant="ghost"
+        className={cn('w-full', iconOnly ? 'justify-center px-0' : 'justify-start')}
+        aria-label="Bulut Senkronizasyonu"
+        title="Bulut Senkronizasyonu"
+        onClick={handleClick}
+      >
         <CloudSyncStatusIcon status={syncStatus} />
-        <span className="flex-1 text-left">Bulut Senkronizasyonu</span>
-        {session && (
-          <span className={cn('text-[11px]', statusMeta.className)}>{statusMeta.label}</span>
+        {!iconOnly && (
+          <>
+            <span className="flex-1 text-left">Bulut Senkronizasyonu</span>
+            {session && (
+              <span className={cn('text-[11px]', statusMeta.className)}>{statusMeta.label}</span>
+            )}
+          </>
         )}
       </Button>
 

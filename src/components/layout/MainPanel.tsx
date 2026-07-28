@@ -6,7 +6,6 @@ import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
 import { NotesSection } from '@/components/editor/NotesSection'
 import { TodoModule } from '@/components/todo/TodoModule'
-import { TodoViewToggle } from '@/components/todo/TodoViewToggle'
 import { FilteredView } from '@/components/layout/FilteredView'
 import { ExportDialog } from '@/components/layout/ExportDialog'
 import { SharedNotesView } from '@/components/layout/SharedNotesView'
@@ -69,7 +68,6 @@ export function MainPanel() {
               Görevler
             </Button>
           </div>
-          {activeView === 'todos' && <TodoViewToggle />}
           <ExportDialog />
         </div>
       </div>
