@@ -3,8 +3,7 @@ import { Plus } from 'lucide-react'
 import { useDroppable } from '@dnd-kit/core'
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
 
-import type { Todo, TodoStatus } from '@/types'
-import { useStore } from '@/store/useStore'
+import type { Todo, TodoActions, TodoStatus } from '@/types'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { ScrollArea } from '@/components/ui/scroll-area'
@@ -19,7 +18,7 @@ interface KanbanColumnProps {
   now: number
   activeItemId: string | null
   showAddInput?: boolean
-  groupId: string
+  actions: TodoActions
   onOpenDetail: (id: string) => void
 }
 
@@ -31,18 +30,16 @@ export function KanbanColumn({
   now,
   activeItemId,
   showAddInput,
-  groupId,
+  actions,
   onOpenDetail,
 }: KanbanColumnProps) {
-  const addTodo = useStore((s) => s.addTodo)
-  const deleteTodo = useStore((s) => s.deleteTodo)
   const [text, setText] = useState('')
   const { setNodeRef, isOver } = useDroppable({ id: status })
 
   const handleAdd = () => {
     const trimmed = text.trim()
     if (!trimmed) return
-    addTodo(groupId, trimmed)
+    actions.addTodo(trimmed)
     setText('')
   }
 
@@ -77,7 +74,7 @@ export function KanbanColumn({
                 todo={todo}
                 now={now}
                 isActive={todo.id === activeItemId}
-                onDelete={() => deleteTodo(todo.id)}
+                onDelete={() => actions.deleteTodo(todo.id)}
                 onOpenDetail={() => onOpenDetail(todo.id)}
               />
             ))}

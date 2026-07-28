@@ -85,4 +85,48 @@ Android: Google Play Store üzerinden yayınlanmak üzere Capacitor ile paketlen
 
 iOS: Şimdilik kapsam dışıdır ancak altyapı gelecekteki olası bir Capacitor iOS eklemesine tamamen uygundur.
 
+## 6. Bulut Ekosistemi (v0.3+)
+
+Notistan, "Offline-First" ilkesini koruyarak isteğe bağlı bir Supabase bulut katmanı üzerine inşa edildi. Supabase ortam değişkenleri (`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`) tanımlı değilse tüm bulut özellikleri sessizce devre dışı kalır (`isSupabaseConfigured`, `src/lib/supabase.ts`); uygulama tamamen localStorage üzerinden çalışmaya devam eder.
+
+### 6.1 Kimlik Doğrulama (v0.4)
+* **`src/store/useAuthStore.ts`** — oturum (`session`), senkron durumu (`syncStatus: offline|syncing|synced|error`) ve `signInWithPassword` / `signUpWithPassword` / `signOut` / `deleteAccount` aksiyonlarını tutan Zustand store'u. Magic Link akışı v0.4'te kaldırıldı; giriş/kayıt tamamen e-posta + şifre üzerinden yürür (Supabase Auth `signInWithPassword` / `signUp`).
+* **`src/components/layout/AuthScreen.tsx`** — Sidebar'daki "Bulut Senkronizasyonu" butonuna tıklandığında (oturum yokken) açılan tam sayfa giriş/kayıt ekranı. `useUIStore.authScreenOpen` ile kontrol edilir; `App.tsx` içinde diğer katmanların üzerinde `fixed inset-0` olarak render edilir. Kayıt sekmesinde e-posta, şifre ve şifre tekrar alanları client-side doğrulanır (min. 6 karakter, şifre eşleşmesi); backend hatası da forma aynen yansıtılır.
+* Oturum varken Sidebar'daki aynı buton, hesap bilgisi + senkron durumu + "Çıkış Yap" gösteren küçük bir `Dialog` (`CloudSyncDialog.tsx`) açar.
+
+### 6.2 Ayarlar ve Hesap Silme (v0.4)
+* Tema anahtarı (`ThemeToggle`) artık Sidebar'da değil, `SettingsDialog.tsx` içinde — Sidebar sadece "Ayarlar" girişini gösterir.
+* Oturum açıkken Ayarlar'da kırmızı bir "Hesabımı Sil" butonu belirir. `window.confirm` onayının ardından `useAuthStore.deleteAccount()` çağrılır → bu da `supabase.rpc('delete_user')` çalıştırır ve ardından `signOut()` yapar.
+* **`delete_user` Postgres fonksiyonu** (`supabase/schema_v0.4.sql`) `security definer` ile çalışır; yalnızca `auth.uid()` ile eşleşen satırları (`user_data`, `shared_notes` sahipliği) ve son olarak `auth.users` kaydını siler — yani her kullanıcı sadece kendi hesabını silebilir.
+
+### 6.3 Veri Senkronizasyonu (Groups/Notes/Todos, v0.3)
+* **`src/lib/sync.ts`** — `user_data` tablosunda `{user_id, data: jsonb, updated_at}` şeklinde tek satırlık bir "anlık görüntü" (snapshot) tutulur. Oturum açıldığında `syncWithCloud` çalışır: localStorage'da tutulan son görülen `updated_at` (`notistan-last-sync-version`) buluttaki değerden eskiyse bulut verisi lokale çekilir (pull); değilse lokal veri buluta yazılır (push). Bu karşılaştırma offline-first davranışını bozmadan "en güncel taraf kazanır" mantığını sağlar.
+* **`useAuthStore`** oturum açıkken `useStore.subscribe()` ile her state değişikliğini izler, 1.5 sn debounce ile `pushToCloud` çağırır ve `syncStatus`'u günceller.
+* Bu katman `useStore.ts`'in kendi persist/localStorage davranışına dokunmaz; salt üstüne eklenen (additive) bir senkron katmanıdır.
+
+### 6.4 Görsel Yükleme (Storage, v0.3)
+* **`src/lib/image-upload.ts`** — `browser-image-compression` ile sıkıştırma (maks 1920px / 1MB), ardından Supabase Storage `notistan-assets` bucket'ına `${userId}/${uuid}.${ext}` yoluna yükleme ve public URL döndürme. Bu yol şeması, storage RLS politikalarındaki `(storage.foldername(name))[1] = auth.uid()` kontrolüyle birebir eşleşir.
+* Kullanım noktaları: Not editöründe "Görsel Ekle" (içerik HTML'ine `<img>` enjekte eder) ve Kanban kartlarında "Kapak Fotoğrafı" (`Todo.coverImage`, sadece URL string'i saklanır).
+
+### 6.5 Gerçek Zamanlı Ortak Notlar (Shared Notes, v0.4 → v0.4.1)
+Bu modül, ana `useStore`'un offline-first/localStorage mimarisinden bilinçli olarak ayrı tutulur — tamamen buluta bağlı, oturum gerektiren bir özelliktir. v0.4.1 ile hem metin içeriği hem de bir Kanban görev listesi taşır ve senkronizasyon mimarisi broadcast'ten `postgres_changes`'e geçirilmiştir.
+
+* **Veri modeli** (`public.shared_notes`, `schema_v0.4.sql` + `schema_v0.4.1.sql`): `id, title, content, owner_id, collaborators (text[], maks 5), todos (jsonb, Todo[] şekli), created_at, updated_at`. RLS: satırı sadece `owner_id = auth.uid()` olan kullanıcı ya da `auth.jwt() ->> 'email'` değeri `collaborators` dizisinde geçen kullanıcılar görüp güncelleyebilir; silme yalnızca sahibe aittir. Tablo ayrıca `supabase_realtime` publication'ına eklenir — bu olmadan `postgres_changes` eventleri hiç tetiklenmez.
+* **Todo/Kanban bileşenlerinin yeniden kullanımı**: `KanbanBoard`, `KanbanColumn`, `TodoTable`, `TodoDetailSheet`, `TodoModule` artık `useStore`'a doğrudan bağlı değil — `todos: Todo[]` ve `actions: TodoActions` (bkz. `src/types/index.ts`) prop'ları üzerinden çalışan, veri kaynağından bağımsız (data-source-agnostic) bileşenlerdir. `MainPanel.tsx` bunları `useStore`'a, `SharedNotesView.tsx` ise `useSharedNotesStore`'a bağlayan birer ince adapter'dır. Bu sayede yerel görev panosu ile Ortak Notlar'ın Görevler sekmesi birebir aynı bileşenleri kullanır.
+* **`src/lib/shared-notes.ts`** — CRUD fonksiyonları (`listSharedNotes`, `createSharedNote`, `persistSharedNoteContent`, `persistSharedNoteTodos`, `renameSharedNote`, `setCollaborators`, `deleteSharedNote`); DB satırını (`snake_case`) `SharedNote` tipine (`camelCase`) çeviren `mapSharedNoteRow` hem CRUD sonuçları hem realtime payload'ları için ortak kullanılır.
+* **`src/store/useSharedNotesStore.ts`** — non-persisted Zustand store. Bir not seçildiğinde (`selectNote`) `supabase.channel('shared_note_db:<id>')` üzerinden o satıra filtrelenmiş `postgres_changes` (UPDATE + DELETE) event'lerine abone olur — broadcast'in aksine bu abonelik DB'nin kendisi tarafından tetiklenir, aynı kullanıcının başka sekmeleri dahil **tüm** bağlı istemcilere ulaşır ve mesaj kaybına karşı dayanıklıdır.
+  1. Yerel bir düzenleme (`updateActiveContent` / todo aksiyonları) state'i anında günceller (optimistic) ve `contentDirty`/`todosDirty` bayrağını `true` yapar.
+  2. 600ms (içerik) / 500ms (görevler) debounce sonunda ilgili sütun Supabase'e yazılır; yazım başarılı olunca dirty bayrağı temizlenir.
+  3. `postgres_changes` ile gelen bir güncelleme, yalnızca ilgili alan **dirty değilken** uygulanır — kullanıcı aktif olarak yazarken gelen bir echo veya başka bir düzenleme, o an sürmekte olan yerel değişikliği ezmez. Bu, önceki broadcast mimarisinde gözlemlenen "veri ezilmesi" sorununun kök nedenini ortadan kaldırır.
+  4. `SharedNotesView.tsx`, `useSharedNotesStore.subscribe()` ile içerik değişikliklerini senkron olarak (React render'ından önce) yakalar; değişiklik yerel `onChange`'ten değil uzaktan geliyorsa ve `<textarea>` o an odaktaysa, ortak-önek (common prefix) hesabıyla imleç konumunu korumaya çalışır — aksi halde tarayıcı imleci metnin sonuna sıçratırdı.
+* **Davet mekanizması**: Sadece not sahibi (`isOwner`) e-posta girerek `collaborators` dizisine ekleme/çıkarma yapabilir; istemci tarafında 5 kişi sınırı UI'da da uygulanır, veritabanında ise `shared_notes_max_collaborators` CHECK constraint'i ile zorunlu kılınır.
+* **UI**: `src/components/layout/SharedNotesView.tsx` — Sidebar'daki "Ortak Notlar" girişiyle açılan, gruplardan bağımsız bir bölüm (`useUIStore.activeSection: 'groups' | 'shared-notes'`). Sol tarafta not listesi; sağda ana çalışma alanıyla (`MainPanel`) aynı görsel dilde bir "Notlar/Görevler" sekme geçişi (+ Görevler'de `TodoViewToggle` ile Kanban/Tablo), katılımcı rozetleri/davet alanı ve içerik alanı (Textarea ya da `TodoModule`).
+* **Not**: `collaborators` e-posta bazlı eşleştiği için kullanıcı hesabı silinip aynı e-postayla tekrar kayıt olunursa eski davetleri devralır — küçük ölçekli kullanım için kabul edilebilir bir basitleştirme.
+
+### 6.6 SQL Betikleri
+* `supabase/schema.sql` — v0.3: `user_data` tablosu, `notistan-assets` storage bucket'ı ve RLS politikaları.
+* `supabase/schema_v0.4.sql` — v0.4: `shared_notes` tablosu + RLS, Realtime broadcast RLS politikaları (artık kullanılmıyor ama zararsız), `delete_user` RPC fonksiyonu.
+* `supabase/schema_v0.4.1.sql` — v0.4.1: `shared_notes.todos` (jsonb) kolonu ve tabloyu `supabase_realtime` publication'ına ekleyen `postgres_changes` ön koşulu.
+* Üçü de idempotent'tir ve bu sırayla (schema.sql → schema_v0.4.sql → schema_v0.4.1.sql) çalıştırılmalıdır.
+
 

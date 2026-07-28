@@ -4,6 +4,7 @@ import { Sidebar } from '@/components/layout/Sidebar'
 import { MainPanel } from '@/components/layout/MainPanel'
 import { CommandPalette } from '@/components/layout/CommandPalette'
 import { ThemeProvider } from '@/components/layout/ThemeProvider'
+import { AuthScreen } from '@/components/layout/AuthScreen'
 import { initAuth } from '@/store/useAuthStore'
 
 function App() {
@@ -17,6 +18,7 @@ function App() {
         <Sidebar />
         <MainPanel />
         <CommandPalette />
+        <AuthScreen />
       </div>
     </ThemeProvider>
   )

@@ -36,6 +36,29 @@ export interface Todo {
   coverImage?: string;
 }
 
+export interface SharedNote {
+  id: string;
+  title: string;
+  content: string;
+  ownerId: string;
+  collaborators: string[];
+  todos: Todo[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface TodoActions {
+  addTodo: (text: string) => void;
+  deleteTodo: (id: string) => void;
+  moveTodoStatus: (id: string, status: TodoStatus) => void;
+  reorderTodos: (status: TodoStatus, orderedIds: string[]) => void;
+  addSubtask: (todoId: string, text: string) => void;
+  toggleSubtask: (todoId: string, subtaskId: string) => void;
+  deleteSubtask: (todoId: string, subtaskId: string) => void;
+  updateTodoDetails: (todoId: string, details: string) => void;
+  setTodoCoverImage: (todoId: string, url: string | null) => void;
+}
+
 export interface AppState {
   groups: Group[];
   notes: Note[];

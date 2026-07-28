@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Folder, Plus, Tag as TagIcon, Trash2 } from 'lucide-react'
+import { Folder, Plus, Tag as TagIcon, Trash2, Users2 } from 'lucide-react'
 
 import { useStore } from '@/store/useStore'
 import { useUIStore } from '@/store/useUIStore'
@@ -15,7 +15,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { ThemeToggle } from '@/components/layout/ThemeToggle'
 import { SettingsDialog } from '@/components/layout/SettingsDialog'
 import { CloudSyncDialog } from '@/components/layout/CloudSyncDialog'
 import { APP_VERSION } from '@/lib/version'
@@ -32,6 +31,8 @@ export function Sidebar() {
   const setActiveView = useUIStore((s) => s.setActiveView)
   const activeTagFilter = useUIStore((s) => s.activeTagFilter)
   const setActiveTagFilter = useUIStore((s) => s.setActiveTagFilter)
+  const activeSection = useUIStore((s) => s.activeSection)
+  const setActiveSection = useUIStore((s) => s.setActiveSection)
 
   const [dialogOpen, setDialogOpen] = useState(false)
   const [name, setName] = useState('')
@@ -44,6 +45,7 @@ export function Sidebar() {
   ).sort((a, b) => a.localeCompare(b))
 
   const handleSelect = (groupId: string) => {
+    setActiveSection('groups')
     setActiveGroup(groupId)
     setActiveView('notes')
     setActiveTagFilter(null)
@@ -67,6 +69,20 @@ export function Sidebar() {
         <h2 className="text-sm font-semibold">Notistan</h2>
       </div>
       <Separator />
+      <div className="p-2">
+        <button
+          type="button"
+          onClick={() => setActiveSection('shared-notes')}
+          className={cn(
+            'flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 text-sm transition-colors hover:bg-muted',
+            activeSection === 'shared-notes' && 'bg-muted font-medium',
+          )}
+        >
+          <Users2 className="size-4 shrink-0 text-muted-foreground" />
+          <span className="flex-1 text-left">Ortak Notlar</span>
+        </button>
+      </div>
+      <Separator />
       <ScrollArea className="flex-1">
         <div className="flex flex-col gap-0.5 p-2">
           {groups.map((group) => (
@@ -83,7 +99,7 @@ export function Sidebar() {
               }}
               className={cn(
                 'group flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 text-sm transition-colors hover:bg-muted',
-                group.id === activeGroupId && 'bg-muted font-medium',
+                activeSection === 'groups' && group.id === activeGroupId && 'bg-muted font-medium',
               )}
             >
               <Folder className="size-4 shrink-0 text-muted-foreground" />
@@ -150,7 +166,6 @@ export function Sidebar() {
           Yeni Grup Ekle
         </Button>
         <Separator className="my-1" />
-        <ThemeToggle />
         <CloudSyncDialog />
         <SettingsDialog />
         <p className="px-2.5 pt-1 text-center text-xs text-muted-foreground">

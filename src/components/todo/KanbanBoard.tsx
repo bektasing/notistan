@@ -12,14 +12,15 @@ import {
 } from '@dnd-kit/core'
 import { arrayMove } from '@dnd-kit/sortable'
 
-import type { TodoStatus } from '@/types'
-import { useStore } from '@/store/useStore'
+import type { Todo, TodoActions, TodoStatus } from '@/types'
 import { useNow } from '@/hooks/use-now'
 import { KanbanColumn } from '@/components/todo/KanbanColumn'
 import { KanbanCardVisual } from '@/components/todo/KanbanCard'
 
 interface KanbanBoardProps {
-  groupId: string
+  todos: Todo[]
+  actions: TodoActions
+  activeItemId: string | null
   onOpenDetail: (id: string) => void
 }
 
@@ -35,13 +36,7 @@ function isColumnId(id: string): id is TodoStatus {
   return STATUS_VALUES.includes(id)
 }
 
-export function KanbanBoard({ groupId, onOpenDetail }: KanbanBoardProps) {
-  const allTodos = useStore((s) => s.todos)
-  const activeItemId = useStore((s) => s.activeItemId)
-  const moveTodoStatus = useStore((s) => s.moveTodoStatus)
-  const reorderTodos = useStore((s) => s.reorderTodos)
-
-  const todos = allTodos.filter((todo) => todo.groupId === groupId)
+export function KanbanBoard({ todos, actions, activeItemId, onOpenDetail }: KanbanBoardProps) {
   const now = useNow()
 
   const [activeId, setActiveId] = useState<string | null>(null)
@@ -68,7 +63,7 @@ export function KanbanBoard({ groupId, onOpenDetail }: KanbanBoardProps) {
       : todos.find((todo) => todo.id === overId)?.status
 
     if (!overStatus || activeTodoItem.status === overStatus) return
-    moveTodoStatus(activeTodoItem.id, overStatus)
+    actions.moveTodoStatus(activeTodoItem.id, overStatus)
   }
 
   const handleDragEnd = (event: DragEndEvent) => {
@@ -78,23 +73,21 @@ export function KanbanBoard({ groupId, onOpenDetail }: KanbanBoardProps) {
 
     const activeIdValue = String(active.id)
     const overId = String(over.id)
-    const activeTodoItem = allTodos.find((todo) => todo.id === activeIdValue)
+    const activeTodoItem = todos.find((todo) => todo.id === activeIdValue)
     if (!activeTodoItem) return
     if (isColumnId(overId)) return
 
-    const overTodo = allTodos.find((todo) => todo.id === overId)
+    const overTodo = todos.find((todo) => todo.id === overId)
     if (!overTodo || overTodo.status !== activeTodoItem.status) return
 
-    const columnIds = allTodos
-      .filter(
-        (todo) => todo.groupId === groupId && todo.status === activeTodoItem.status,
-      )
+    const columnIds = todos
+      .filter((todo) => todo.status === activeTodoItem.status)
       .map((todo) => todo.id)
     const oldIndex = columnIds.indexOf(activeIdValue)
     const newIndex = columnIds.indexOf(overId)
     if (oldIndex === -1 || newIndex === -1 || oldIndex === newIndex) return
 
-    reorderTodos(groupId, activeTodoItem.status, arrayMove(columnIds, oldIndex, newIndex))
+    actions.reorderTodos(activeTodoItem.status, arrayMove(columnIds, oldIndex, newIndex))
   }
 
   return (
@@ -116,7 +109,7 @@ export function KanbanBoard({ groupId, onOpenDetail }: KanbanBoardProps) {
             now={now}
             activeItemId={activeItemId}
             showAddInput={column.status === 'todo'}
-            groupId={groupId}
+            actions={actions}
             onOpenDetail={onOpenDetail}
           />
         ))}

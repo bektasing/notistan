@@ -11,10 +11,10 @@ interface AuthState {
   session: Session | null
   syncStatus: SyncStatus
   authError: string | null
-  signInWithMagicLink: (email: string) => Promise<void>
   signInWithPassword: (email: string, password: string) => Promise<void>
   signUpWithPassword: (email: string, password: string) => Promise<void>
   signOut: () => Promise<void>
+  deleteAccount: () => Promise<void>
   clearAuthError: () => void
 }
 
@@ -26,15 +26,6 @@ export const useAuthStore = create<AuthState>()((set) => ({
   session: null,
   syncStatus: 'offline',
   authError: null,
-
-  signInWithMagicLink: async (email) => {
-    if (!supabase) throw new Error('Supabase yapılandırılmadı')
-    const { error } = await supabase.auth.signInWithOtp({
-      email,
-      options: { shouldCreateUser: true },
-    })
-    if (error) throw error
-  },
 
   signInWithPassword: async (email, password) => {
     if (!supabase) throw new Error('Supabase yapılandırılmadı')
@@ -50,6 +41,13 @@ export const useAuthStore = create<AuthState>()((set) => ({
 
   signOut: async () => {
     if (!supabase) return
+    await supabase.auth.signOut()
+  },
+
+  deleteAccount: async () => {
+    if (!supabase) throw new Error('Supabase yapılandırılmadı')
+    const { error } = await supabase.rpc('delete_user')
+    if (error) throw error
     await supabase.auth.signOut()
   },
 

@@ -10,7 +10,6 @@ import {
 import { ArrowUpDown, Search } from 'lucide-react'
 
 import type { Todo, TodoStatus } from '@/types'
-import { useStore } from '@/store/useStore'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -26,7 +25,7 @@ import {
 import { cn } from '@/lib/utils'
 
 interface TodoTableProps {
-  groupId: string
+  todos: Todo[]
   onOpenDetail: (id: string) => void
 }
 
@@ -83,10 +82,7 @@ function SortableHeader({
   )
 }
 
-export function TodoTable({ groupId, onOpenDetail }: TodoTableProps) {
-  const allTodos = useStore((s) => s.todos)
-  const todos = allTodos.filter((todo) => todo.groupId === groupId)
-
+export function TodoTable({ todos, onOpenDetail }: TodoTableProps) {
   const [search, setSearch] = useState('')
   const [sorting, setSorting] = useState<SortingState>([{ id: 'createdAt', desc: true }])
 

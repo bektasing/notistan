@@ -1,21 +1,18 @@
 import { useState } from 'react'
-import { Cloud, CloudOff, LoaderCircle, MailCheck } from 'lucide-react'
+import { Cloud, CloudOff, LoaderCircle } from 'lucide-react'
 
 import { useAuthStore, type SyncStatus } from '@/store/useAuthStore'
+import { useUIStore } from '@/store/useUIStore'
 import { isSupabaseConfigured } from '@/lib/supabase'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
 import { cn } from '@/lib/utils'
-
-type AuthMode = 'magic-link' | 'password'
 
 const STATUS_META: Record<SyncStatus, { label: string; className: string }> = {
   offline: { label: 'Çevrimdışı', className: 'text-muted-foreground' },
@@ -40,64 +37,20 @@ export function CloudSyncStatusIcon({ status }: { status: SyncStatus }) {
 export function CloudSyncDialog() {
   const session = useAuthStore((s) => s.session)
   const syncStatus = useAuthStore((s) => s.syncStatus)
-  const signInWithMagicLink = useAuthStore((s) => s.signInWithMagicLink)
-  const signInWithPassword = useAuthStore((s) => s.signInWithPassword)
-  const signUpWithPassword = useAuthStore((s) => s.signUpWithPassword)
   const signOut = useAuthStore((s) => s.signOut)
+  const setAuthScreenOpen = useUIStore((s) => s.setAuthScreenOpen)
 
   const [open, setOpen] = useState(false)
-  const [mode, setMode] = useState<AuthMode>('magic-link')
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
   const [submitting, setSubmitting] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const [linkSent, setLinkSent] = useState(false)
 
-  const resetForm = () => {
-    setEmail('')
-    setPassword('')
-    setError(null)
-    setLinkSent(false)
-  }
+  const statusMeta = STATUS_META[syncStatus]
 
-  const handleOpenChange = (next: boolean) => {
-    setOpen(next)
-    if (!next) resetForm()
-  }
-
-  const handleMagicLink = async () => {
-    const trimmed = email.trim()
-    if (!trimmed) return
-    setSubmitting(true)
-    setError(null)
-    try {
-      await signInWithMagicLink(trimmed)
-      setLinkSent(true)
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Giriş linki gönderilemedi')
-    } finally {
-      setSubmitting(false)
+  const handleClick = () => {
+    if (!session) {
+      setAuthScreenOpen(true)
+      return
     }
-  }
-
-  const handlePasswordAuth = async (kind: 'signin' | 'signup') => {
-    const trimmedEmail = email.trim()
-    if (!trimmedEmail || !password) return
-    setSubmitting(true)
-    setError(null)
-    try {
-      if (kind === 'signin') {
-        await signInWithPassword(trimmedEmail, password)
-      } else {
-        await signUpWithPassword(trimmedEmail, password)
-      }
-      setOpen(false)
-      resetForm()
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Giriş başarısız oldu')
-    } finally {
-      setSubmitting(false)
-    }
+    setOpen(true)
   }
 
   const handleSignOut = async () => {
@@ -110,15 +63,9 @@ export function CloudSyncDialog() {
     }
   }
 
-  const statusMeta = STATUS_META[syncStatus]
-
   return (
     <>
-      <Button
-        variant="ghost"
-        className="w-full justify-start"
-        onClick={() => setOpen(true)}
-      >
+      <Button variant="ghost" className="w-full justify-start" onClick={handleClick}>
         <CloudSyncStatusIcon status={syncStatus} />
         <span className="flex-1 text-left">Bulut Senkronizasyonu</span>
         {session && (
@@ -126,14 +73,12 @@ export function CloudSyncDialog() {
         )}
       </Button>
 
-      <Dialog open={open} onOpenChange={handleOpenChange}>
+      <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Bulut Senkronizasyonu</DialogTitle>
             <DialogDescription>
-              {session
-                ? 'Verileriniz bu cihaz ile bulut arasında otomatik olarak eşitlenir.'
-                : 'Verilerinizi cihazlar arasında eşitlemek için giriş yapın.'}
+              Verileriniz bu cihaz ile bulut arasında otomatik olarak eşitlenir.
             </DialogDescription>
           </DialogHeader>
 
@@ -157,98 +102,6 @@ export function CloudSyncDialog() {
                 Çıkış Yap
               </Button>
             </div>
-          )}
-
-          {isSupabaseConfigured && !session && (
-            <div className="flex flex-col gap-4">
-              <div className="flex items-center gap-1 rounded-lg bg-muted p-0.5">
-                <Button
-                  type="button"
-                  variant={mode === 'magic-link' ? 'default' : 'ghost'}
-                  size="sm"
-                  className="flex-1"
-                  onClick={() => {
-                    setMode('magic-link')
-                    setError(null)
-                  }}
-                >
-                  Magic Link
-                </Button>
-                <Button
-                  type="button"
-                  variant={mode === 'password' ? 'default' : 'ghost'}
-                  size="sm"
-                  className="flex-1"
-                  onClick={() => {
-                    setMode('password')
-                    setError(null)
-                  }}
-                >
-                  Şifre ile
-                </Button>
-              </div>
-
-              {mode === 'magic-link' && linkSent ? (
-                <div className="flex flex-col items-center gap-2 py-4 text-center text-sm text-muted-foreground">
-                  <MailCheck className="size-6 text-green-600 dark:text-green-400" />
-                  <p>
-                    <span className="font-medium text-foreground">{email}</span> adresine giriş
-                    linki gönderildi. Gelen kutunuzu kontrol edin.
-                  </p>
-                </div>
-              ) : (
-                <div className="flex flex-col gap-2">
-                  <Input
-                    type="email"
-                    autoFocus
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="ornek@eposta.com"
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' && mode === 'magic-link') {
-                        e.preventDefault()
-                        void handleMagicLink()
-                      }
-                    }}
-                  />
-                  {mode === 'password' && (
-                    <Input
-                      type="password"
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      placeholder="Şifre"
-                    />
-                  )}
-                  {error && <p className="text-xs text-destructive">{error}</p>}
-                </div>
-              )}
-            </div>
-          )}
-
-          {isSupabaseConfigured && !session && mode === 'magic-link' && !linkSent && (
-            <DialogFooter>
-              <Button disabled={submitting || !email.trim()} onClick={handleMagicLink}>
-                {submitting ? 'Gönderiliyor...' : 'Giriş Linki Gönder'}
-              </Button>
-            </DialogFooter>
-          )}
-
-          {isSupabaseConfigured && !session && mode === 'password' && (
-            <DialogFooter>
-              <Button
-                variant="outline"
-                disabled={submitting || !email.trim() || !password}
-                onClick={() => void handlePasswordAuth('signup')}
-              >
-                Kayıt Ol
-              </Button>
-              <Button
-                disabled={submitting || !email.trim() || !password}
-                onClick={() => void handlePasswordAuth('signin')}
-              >
-                Giriş Yap
-              </Button>
-            </DialogFooter>
           )}
         </DialogContent>
       </Dialog>

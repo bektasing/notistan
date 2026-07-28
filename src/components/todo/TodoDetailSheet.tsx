@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { ImagePlus, LoaderCircle, Plus, Trash2, X } from 'lucide-react'
 
-import { useStore } from '@/store/useStore'
+import type { Todo, TodoActions } from '@/types'
 import { useAuthStore } from '@/store/useAuthStore'
 import { uploadImage } from '@/lib/image-upload'
 import { useDebouncedCallback } from '@/hooks/use-debounced-callback'
@@ -20,20 +20,14 @@ import { Progress } from '@/components/ui/progress'
 import { cn } from '@/lib/utils'
 
 interface TodoDetailSheetProps {
-  todoId: string | null
+  todo: Todo | null
   onClose: () => void
+  actions: TodoActions
 }
 
-export function TodoDetailSheet({ todoId, onClose }: TodoDetailSheetProps) {
-  const todos = useStore((s) => s.todos)
-  const addSubtask = useStore((s) => s.addSubtask)
-  const toggleSubtask = useStore((s) => s.toggleSubtask)
-  const deleteSubtask = useStore((s) => s.deleteSubtask)
-  const updateTodoDetails = useStore((s) => s.updateTodoDetails)
-  const setTodoCoverImage = useStore((s) => s.setTodoCoverImage)
+export function TodoDetailSheet({ todo, onClose, actions }: TodoDetailSheetProps) {
   const session = useAuthStore((s) => s.session)
 
-  const todo = todos.find((t) => t.id === todoId) ?? null
   const [subtaskText, setSubtaskText] = useState('')
   const [details, setDetails] = useState('')
   const coverInputRef = useRef<HTMLInputElement>(null)
@@ -47,7 +41,7 @@ export function TodoDetailSheet({ todoId, onClose }: TodoDetailSheetProps) {
 
   const debouncedSaveDetails = useDebouncedCallback((value: string) => {
     if (!todo) return
-    updateTodoDetails(todo.id, value)
+    actions.updateTodoDetails(todo.id, value)
   }, 400)
 
   const handleDetailsChange = (value: string) => {
@@ -59,7 +53,7 @@ export function TodoDetailSheet({ todoId, onClose }: TodoDetailSheetProps) {
     if (!todo) return
     const trimmed = subtaskText.trim()
     if (!trimmed) return
-    addSubtask(todo.id, trimmed)
+    actions.addSubtask(todo.id, trimmed)
     setSubtaskText('')
   }
 
@@ -80,7 +74,7 @@ export function TodoDetailSheet({ todoId, onClose }: TodoDetailSheetProps) {
     setUploadingCover(true)
     try {
       const url = await uploadImage(file, session.user.id)
-      setTodoCoverImage(todo.id, url)
+      actions.setTodoCoverImage(todo.id, url)
     } catch (err) {
       setCoverError(err instanceof Error ? err.message : 'Görsel yüklenemedi')
     } finally {
@@ -118,7 +112,7 @@ export function TodoDetailSheet({ todoId, onClose }: TodoDetailSheetProps) {
                     <button
                       type="button"
                       aria-label="Kapak fotoğrafını kaldır"
-                      onClick={() => setTodoCoverImage(todo.id, null)}
+                      onClick={() => actions.setTodoCoverImage(todo.id, null)}
                       className="absolute top-1.5 right-1.5 rounded-md bg-background/80 p-1 opacity-0 hover:bg-destructive/10 hover:text-destructive group-hover:opacity-100"
                     >
                       <X className="size-3.5" />
@@ -169,7 +163,7 @@ export function TodoDetailSheet({ todoId, onClose }: TodoDetailSheetProps) {
                     >
                       <Checkbox
                         checked={subtask.isCompleted}
-                        onCheckedChange={() => toggleSubtask(todo.id, subtask.id)}
+                        onCheckedChange={() => actions.toggleSubtask(todo.id, subtask.id)}
                         aria-label={subtask.text}
                       />
                       <span
@@ -183,7 +177,7 @@ export function TodoDetailSheet({ todoId, onClose }: TodoDetailSheetProps) {
                       <button
                         type="button"
                         aria-label="Alt görevi sil"
-                        onClick={() => deleteSubtask(todo.id, subtask.id)}
+                        onClick={() => actions.deleteSubtask(todo.id, subtask.id)}
                         className="rounded-md p-1 opacity-0 hover:bg-destructive/10 hover:text-destructive group-hover:opacity-100"
                       >
                         <Trash2 className="size-3.5" />
