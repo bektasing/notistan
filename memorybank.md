@@ -146,7 +146,20 @@ v0.5, önceki sürümlerde biriken ikincil UI yüzeylerini (tablo görünümü, 
 
 ### 7.4 Sidebar Daraltma/Genişletme
 * `useUIStore`'a persist edilen `isSidebarCollapsed: boolean` + `toggleSidebarCollapsed()` eklendi (`todoViewMode`'un persist alanındaki yerini aldı).
-* `Sidebar.tsx` üst kısmında bir chevron (`ChevronLeft`/`ChevronRight`) butonu bu bayrağı değiştirir; daraldığında genişlik `w-64`'ten `w-16`'ya iner, tüm metinler (grup adları, "Ortak Notlar", "Yeni Grup Ekle", versiyon metni, etiket filtreleri bölümü) gizlenir ve yalnızca ortalanmış ikonlar (+ `title` tooltip'i) kalır. Grup satırlarındaki silme butonu da daralmışken gizlenir — silmek için panel genişletilmelidir.
+* `Sidebar.tsx` üst kısmında, uygulama başlığıyla aynı satırda sağ köşede bir toggle butonu bu bayrağı değiştirir (ikon v0.6'da `PanelLeftClose`/`PanelLeftOpen`'a geçti, bkz. [8.1](#81-sidebar-toggle-ikonu-gemini-stili)); daraldığında genişlik `w-64`'ten `w-16`'ya iner, tüm metinler (grup adları, "Ortak Notlar", "Yeni Grup Ekle", versiyon metni, etiket filtreleri bölümü) gizlenir ve yalnızca ortalanmış ikonlar (+ `title` tooltip'i) kalır. Grup satırlarındaki silme butonu da daralmışken gizlenir — silmek için panel genişletilmelidir.
 * `CloudSyncDialog` ve `SettingsDialog` bileşenlerine `iconOnly?: boolean` prop'u eklendi; Sidebar bunu `isSidebarCollapsed` ile besleyerek alt kısımdaki tetikleyici butonları da metinsiz/ikon-only hale getirir. `MainPanel` `flex-1` olduğundan Sidebar daraldıkça otomatik olarak genişler, ayrı bir genişlik hesaplamasına gerek yoktur.
 
+## 8. Ayarlar Konsolidasyonu (v0.6)
+v0.6, dağınık ikincil aksiyonları (dışa aktarma, sidebar toggle görseli) tek bir tutarlı yere topluyor ve hesap yönetimine şifre değiştirme ekliyor. Veri modeli/SQL değişikliği yok.
+
+### 8.1 Sidebar Toggle İkonu (Gemini Stili)
+* [7.4](#74-sidebar-daraltmagenişletme)'teki daraltma butonunun ikonu `ChevronLeft`/`ChevronRight`'tan `lucide-react`'in `PanelLeftClose` (genişken, tıklanınca daraltır) / `PanelLeftOpen` (daralmışken, tıklanınca genişletir) ikili­sine geçti. Buton konumu değişmedi: genişkenken başlığın ("Notistan") sağında, aynı üst satırda; daralmışken tek başına ortalanmış halde kalır.
+
+### 8.2 "Dışa Aktar" → Ayarlar'a Taşındı
+* `MainPanel.tsx` header'ındaki bağımsız "Dışa Aktar" butonu tamamen kaldırıldı; `ExportDialog.tsx` bileşeni (kendi tetikleyici butonu + JSON/Markdown dialog'u ile birlikte, değiştirilmeden) artık `SettingsDialog.tsx` içinde "Veri" başlıklı bir bölüm olarak render edilir. Bu bölüm oturum durumundan bağımsız her zaman görünür — dışa aktarma tamamen yerel (`useStore`) veriye dayanır, buluta ihtiyaç duymaz.
+* Not: Bu, bir `Dialog` içinden başka bir `Dialog` açan (nested) bir kurulumdur; her ikisi de kendi `open` state'ini bağımsız yönetir, bu yüzden sorunsuz üst üste açılır.
+
+### 8.3 Şifreyi Değiştir
+* **`useAuthStore.ts`** — yeni `updatePassword(newPassword: string)` aksiyonu `supabase.auth.updateUser({ password: newPassword })` çağırır; hata varsa fırlatır.
+* **`SettingsDialog.tsx`** — oturum açıkken "Hesap Bilgileri" ile "Tehlikeli Bölge" arasına yeni bir "Şifreyi Değiştir" bölümü eklendi: bir `password` tipi `Input` (min. 6 karakter, client-side doğrulanır) ve "Şifreyi Güncelle" butonu. Başarı/hata durumu satır altında metinle gösterilir, `newPassword` alanı başarıdan sonra temizlenir.
 

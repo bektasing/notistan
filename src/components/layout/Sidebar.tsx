@@ -1,5 +1,13 @@
 import { useState } from 'react'
-import { ChevronLeft, ChevronRight, Folder, Plus, Tag as TagIcon, Trash2, Users2 } from 'lucide-react'
+import {
+  Folder,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Plus,
+  Tag as TagIcon,
+  Trash2,
+  Users2,
+} from 'lucide-react'
 
 import { useStore } from '@/store/useStore'
 import { useUIStore } from '@/store/useUIStore'
@@ -86,7 +94,7 @@ export function Sidebar() {
           title={isSidebarCollapsed ? 'Paneli genişlet' : 'Paneli daralt'}
           onClick={toggleSidebarCollapsed}
         >
-          {isSidebarCollapsed ? <ChevronRight /> : <ChevronLeft />}
+          {isSidebarCollapsed ? <PanelLeftOpen /> : <PanelLeftClose />}
         </Button>
       </div>
       <Separator />

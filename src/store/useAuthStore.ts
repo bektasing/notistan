@@ -15,6 +15,7 @@ interface AuthState {
   signUpWithPassword: (email: string, password: string) => Promise<void>
   signOut: () => Promise<void>
   deleteAccount: () => Promise<void>
+  updatePassword: (newPassword: string) => Promise<void>
   clearAuthError: () => void
 }
 
@@ -49,6 +50,12 @@ export const useAuthStore = create<AuthState>()((set) => ({
     const { error } = await supabase.rpc('delete_user')
     if (error) throw error
     await supabase.auth.signOut()
+  },
+
+  updatePassword: async (newPassword) => {
+    if (!supabase) throw new Error('Supabase yapılandırılmadı')
+    const { error } = await supabase.auth.updateUser({ password: newPassword })
+    if (error) throw error
   },
 
   clearAuthError: () => set({ authError: null }),
