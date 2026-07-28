@@ -147,7 +147,7 @@ v0.5, önceki sürümlerde biriken ikincil UI yüzeylerini (tablo görünümü, 
 ### 7.4 Sidebar Daraltma/Genişletme
 * `useUIStore`'a persist edilen `isSidebarCollapsed: boolean` + `toggleSidebarCollapsed()` eklendi (`todoViewMode`'un persist alanındaki yerini aldı).
 * `Sidebar.tsx` üst kısmında, uygulama başlığıyla aynı satırda sağ köşede bir toggle butonu bu bayrağı değiştirir (ikon v0.6'da `PanelLeftClose`/`PanelLeftOpen`'a geçti, bkz. [8.1](#81-sidebar-toggle-ikonu-gemini-stili)); daraldığında genişlik `w-64`'ten `w-16`'ya iner, tüm metinler (grup adları, "Ortak Notlar", "Yeni Grup Ekle", versiyon metni, etiket filtreleri bölümü) gizlenir ve yalnızca ortalanmış ikonlar (+ `title` tooltip'i) kalır. Grup satırlarındaki silme butonu da daralmışken gizlenir — silmek için panel genişletilmelidir.
-* `CloudSyncDialog` ve `SettingsDialog` bileşenlerine `iconOnly?: boolean` prop'u eklendi; Sidebar bunu `isSidebarCollapsed` ile besleyerek alt kısımdaki tetikleyici butonları da metinsiz/ikon-only hale getirir. `MainPanel` `flex-1` olduğundan Sidebar daraldıkça otomatik olarak genişler, ayrı bir genişlik hesaplamasına gerek yoktur.
+* `CloudSyncDialog` (v0.7'de kaldırıldı, bkz. [9.1](#91-bulut-senkronizasyonu-ayarlara-taşındı)) ve `SettingsDialog` bileşenlerine `iconOnly?: boolean` prop'u eklendi; Sidebar bunu `isSidebarCollapsed` ile besleyerek alt kısımdaki tetikleyici butonları da metinsiz/ikon-only hale getirir. `MainPanel` `flex-1` olduğundan Sidebar daraldıkça otomatik olarak genişler, ayrı bir genişlik hesaplamasına gerek yoktur.
 
 ## 8. Ayarlar Konsolidasyonu (v0.6)
 v0.6, dağınık ikincil aksiyonları (dışa aktarma, sidebar toggle görseli) tek bir tutarlı yere topluyor ve hesap yönetimine şifre değiştirme ekliyor. Veri modeli/SQL değişikliği yok.
@@ -162,4 +162,24 @@ v0.6, dağınık ikincil aksiyonları (dışa aktarma, sidebar toggle görseli) 
 ### 8.3 Şifreyi Değiştir
 * **`useAuthStore.ts`** — yeni `updatePassword(newPassword: string)` aksiyonu `supabase.auth.updateUser({ password: newPassword })` çağırır; hata varsa fırlatır.
 * **`SettingsDialog.tsx`** — oturum açıkken "Hesap Bilgileri" ile "Tehlikeli Bölge" arasına yeni bir "Şifreyi Değiştir" bölümü eklendi: bir `password` tipi `Input` (min. 6 karakter, client-side doğrulanır) ve "Şifreyi Güncelle" butonu. Başarı/hata durumu satır altında metinle gösterilir, `newPassword` alanı başarıdan sonra temizlenir.
+* Not: Bu inline form v0.7'de kaldırıldı; bkz. [9.3](#93-şifreyi-değiştir-diyaloğu-eski-yeni-tekrar).
+
+## 9. İki Sütunlu Ağaç Yapısı (v0.7)
+v0.7, üç sütunlu düzeni (Sidebar → Not Listesi → Editör) Notion tarzı iki sütunlu bir düzene indirger, bulut senkronizasyon UI'ını Ayarlar'a taşır ve şifre değiştirme akışını mevcut şifre doğrulaması içerecek şekilde güçlendirir. Veri modeli/SQL değişikliği yok.
+
+### 9.1 Bulut Senkronizasyonu → Ayarlar'a Taşındı
+* `Sidebar.tsx`'in alt kısmındaki bağımsız `CloudSyncDialog` tetikleyicisi (buton + durum rozeti) tamamen kaldırıldı; dosya (`CloudSyncDialog.tsx`) silindi. İkon ve durum-metni eşlemesi (`CloudSyncStatusIcon`, `SYNC_STATUS_META`) `src/components/layout/CloudSyncStatus.tsx`'e taşınarak hem eski hem yeni konumdan tekrar kullanılabilir hale getirildi (aslında artık tek tüketicisi `SettingsDialog.tsx`).
+* `SettingsDialog.tsx`'e "Görünüm"ün hemen altına, oturum durumundan bağımsız her zaman görünen bir "Bulut Senkronizasyonu" bölümü eklendi: oturum yoksa "Giriş Yap / Kayıt Ol" butonu (tıklanınca Ayarlar kapanır ve `useUIStore().setAuthScreenOpen(true)` ile tam sayfa Auth ekranı açılır); oturum varsa e-posta + senkron durumu rozeti ve "Çıkış Yap" butonu gösterilir.
+
+### 9.2 Sidebar Ağacı: Notlar Gruplara Entegre Edildi
+* `NotesSection.tsx`'teki orta "Not Listesi" kolonu tamamen kaldırıldı — bileşen artık yalnızca aktif notu bulup `NoteEditor`'a iletir, kendi listesini render etmez.
+* `Sidebar.tsx`'teki her grup satırı artık bir `ChevronRight` daraltma/genişletme okuyla açılıp kapanan bir ağaç düğümü: genişletildiğinde grubun notları (`FileText` ikonlu, son güncellemeye göre sıralı) girintili olarak altında listelenir. Genişleme durumu bileşen içi `expandedGroupIds` (`Set<string>`) state'inde tutulur, persist edilmez.
+* Bir gruba tıklamak grubu seçer/genişletir (eski davranış); bir nota tıklamak notu doğrudan sağdaki `MainPanel` editöründe açar (`setActiveGroup` + `setActiveItem`). Grup satırının sağındaki `+` ikonu o grup içinde yeni not oluşturup otomatik seçer — önceden `NotesSection` içindeki "Yeni not" butonunun yerini alır.
+* `Sidebar` daraldığında (`isSidebarCollapsed`) ağaç render edilmez, yalnızca grup klasör ikonları görünür — v0.5'teki davranışla tutarlı.
+* `MainPanel`'deki Notlar/Görevler sekme geçişi ve Kanban board (Görevler) değişmedi; yalnızca notların *listelenme* yeri değişti.
+
+### 9.3 Şifreyi Değiştir Diyaloğu (Eski + Yeni + Tekrar)
+* `SettingsDialog.tsx` içindeki inline "Şifreyi Değiştir" formu kaldırıldı; yerine yalnızca bir "Şifreyi Değiştir" butonu kondu. Tıklanınca ayrı bir `Dialog` açılır: "Eski Şifre", "Yeni Şifre", "Yeni Şifre (Tekrar)" olmak üzere üç `password` input.
+* İstemci tarafı doğrulama: eski şifre boş olamaz; yeni şifre en az 6 karakter; yeni şifre ile tekrar alanı eşleşmeli.
+* Doğrulama geçtikten sonra önce `supabase.auth.signInWithPassword({ email, password: oldPassword })` ile mevcut şifre teyit edilir (yanlışsa "Mevcut şifre yanlış" hatası gösterilir ve `updateUser` çağrılmaz), ardından `useAuthStore().updatePassword(newPassword)` (`supabase.auth.updateUser`) çağrılır. Başarıda alanlar temizlenir, başarı mesajı gösterilir ve diyalog ~1.2sn sonra otomatik kapanır.
 

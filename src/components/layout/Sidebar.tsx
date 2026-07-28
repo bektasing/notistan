@@ -1,5 +1,7 @@
-import { useState } from 'react'
+import { useState, type MouseEvent } from 'react'
 import {
+  ChevronRight,
+  FileText,
   Folder,
   PanelLeftClose,
   PanelLeftOpen,
@@ -24,7 +26,6 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { SettingsDialog } from '@/components/layout/SettingsDialog'
-import { CloudSyncDialog } from '@/components/layout/CloudSyncDialog'
 import { APP_VERSION } from '@/lib/version'
 import { cn } from '@/lib/utils'
 
@@ -33,9 +34,14 @@ export function Sidebar() {
   const notes = useStore((s) => s.notes)
   const todos = useStore((s) => s.todos)
   const activeGroupId = useStore((s) => s.activeGroupId)
+  const activeItemId = useStore((s) => s.activeItemId)
   const addGroup = useStore((s) => s.addGroup)
   const deleteGroup = useStore((s) => s.deleteGroup)
   const setActiveGroup = useStore((s) => s.setActiveGroup)
+  const setActiveItem = useStore((s) => s.setActiveItem)
+  const addNote = useStore((s) => s.addNote)
+  const deleteNote = useStore((s) => s.deleteNote)
+  const activeView = useUIStore((s) => s.activeView)
   const setActiveView = useUIStore((s) => s.setActiveView)
   const activeTagFilter = useUIStore((s) => s.activeTagFilter)
   const setActiveTagFilter = useUIStore((s) => s.setActiveTagFilter)
@@ -46,6 +52,7 @@ export function Sidebar() {
 
   const [dialogOpen, setDialogOpen] = useState(false)
   const [name, setName] = useState('')
+  const [expandedGroupIds, setExpandedGroupIds] = useState<Set<string>>(new Set())
 
   const allTags = Array.from(
     new Set([
@@ -54,11 +61,48 @@ export function Sidebar() {
     ]),
   ).sort((a, b) => a.localeCompare(b))
 
-  const handleSelect = (groupId: string) => {
+  const expandGroup = (groupId: string) => {
+    setExpandedGroupIds((prev) => new Set(prev).add(groupId))
+  }
+
+  const handleToggleExpand = (groupId: string, e: MouseEvent) => {
+    e.stopPropagation()
+    setExpandedGroupIds((prev) => {
+      const next = new Set(prev)
+      if (next.has(groupId)) {
+        next.delete(groupId)
+      } else {
+        next.add(groupId)
+      }
+      return next
+    })
+  }
+
+  const handleSelectGroup = (groupId: string) => {
     setActiveSection('groups')
     setActiveGroup(groupId)
     setActiveView('notes')
     setActiveTagFilter(null)
+    expandGroup(groupId)
+  }
+
+  const handleSelectNote = (groupId: string, noteId: string) => {
+    setActiveSection('groups')
+    if (activeGroupId !== groupId) {
+      setActiveGroup(groupId)
+    }
+    setActiveItem(noteId)
+    setActiveView('notes')
+    setActiveTagFilter(null)
+    expandGroup(groupId)
+  }
+
+  const handleAddNote = (groupId: string, e: MouseEvent) => {
+    e.stopPropagation()
+    addNote(groupId, 'Yeni Not')
+    const created = useStore.getState().notes.filter((n) => n.groupId === groupId).at(-1)
+    if (created) handleSelectNote(groupId, created.id)
+    else expandGroup(groupId)
   }
 
   const handleToggleFilter = (tag: string) => {
@@ -116,50 +160,122 @@ export function Sidebar() {
       <Separator />
       <ScrollArea className="flex-1">
         <div className="flex flex-col gap-0.5 p-2">
-          {groups.map((group) => (
-            <div
-              key={group.id}
-              role="button"
-              tabIndex={0}
-              title={group.name}
-              onClick={() => handleSelect(group.id)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault()
-                  handleSelect(group.id)
-                }
-              }}
-              className={cn(
-                'group flex cursor-pointer items-center rounded-lg py-2 text-sm transition-colors hover:bg-muted',
-                isSidebarCollapsed ? 'justify-center px-2' : 'gap-2 px-2.5',
-                activeSection === 'groups' && group.id === activeGroupId && 'bg-muted font-medium',
-              )}
-            >
-              <Folder className="size-4 shrink-0 text-muted-foreground" />
-              {!isSidebarCollapsed && (
-                <>
-                  <span className="line-clamp-1 flex-1 text-left">{group.name}</span>
-                  <button
-                    type="button"
-                    aria-label="Grubu sil"
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      if (
-                        window.confirm(
-                          'Bu grup ve içindeki tüm not ile görevler silinsin mi?',
-                        )
-                      ) {
-                        deleteGroup(group.id)
-                      }
-                    }}
-                    className="rounded-md p-1 opacity-0 hover:bg-destructive/10 hover:text-destructive group-hover:opacity-100"
-                  >
-                    <Trash2 className="size-3.5" />
-                  </button>
-                </>
-              )}
-            </div>
-          ))}
+          {groups.map((group) => {
+            const isExpanded = expandedGroupIds.has(group.id)
+            const isActiveGroup = activeSection === 'groups' && group.id === activeGroupId
+            const groupNotes = notes
+              .filter((n) => n.groupId === group.id)
+              .sort((a, b) => b.updatedAt - a.updatedAt)
+
+            return (
+              <div key={group.id}>
+                <div
+                  role="button"
+                  tabIndex={0}
+                  title={group.name}
+                  onClick={() => handleSelectGroup(group.id)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault()
+                      handleSelectGroup(group.id)
+                    }
+                  }}
+                  className={cn(
+                    'group flex cursor-pointer items-center rounded-lg py-2 text-sm transition-colors hover:bg-muted',
+                    isSidebarCollapsed ? 'justify-center px-2' : 'gap-1 px-1.5',
+                    isActiveGroup && (activeView === 'todos' || !activeItemId) && 'bg-muted font-medium',
+                  )}
+                >
+                  {!isSidebarCollapsed && (
+                    <button
+                      type="button"
+                      aria-label={isExpanded ? 'Grubu daralt' : 'Grubu genişlet'}
+                      onClick={(e) => handleToggleExpand(group.id, e)}
+                      className="shrink-0 rounded-md p-0.5 text-muted-foreground hover:bg-muted"
+                    >
+                      <ChevronRight
+                        className={cn('size-3.5 transition-transform', isExpanded && 'rotate-90')}
+                      />
+                    </button>
+                  )}
+                  <Folder className="size-4 shrink-0 text-muted-foreground" />
+                  {!isSidebarCollapsed && (
+                    <>
+                      <span className="line-clamp-1 flex-1 text-left">{group.name}</span>
+                      <button
+                        type="button"
+                        aria-label="Gruba not ekle"
+                        onClick={(e) => handleAddNote(group.id, e)}
+                        className="shrink-0 rounded-md p-1 opacity-0 hover:bg-muted group-hover:opacity-100"
+                      >
+                        <Plus className="size-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label="Grubu sil"
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          if (
+                            window.confirm(
+                              'Bu grup ve içindeki tüm not ile görevler silinsin mi?',
+                            )
+                          ) {
+                            deleteGroup(group.id)
+                          }
+                        }}
+                        className="shrink-0 rounded-md p-1 opacity-0 hover:bg-destructive/10 hover:text-destructive group-hover:opacity-100"
+                      >
+                        <Trash2 className="size-3.5" />
+                      </button>
+                    </>
+                  )}
+                </div>
+
+                {!isSidebarCollapsed && isExpanded && (
+                  <div className="flex flex-col gap-0.5 py-0.5 pl-6">
+                    {groupNotes.map((note) => (
+                      <div
+                        key={note.id}
+                        role="button"
+                        tabIndex={0}
+                        title={note.title || 'Başlıksız not'}
+                        onClick={() => handleSelectNote(group.id, note.id)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault()
+                            handleSelectNote(group.id, note.id)
+                          }
+                        }}
+                        className={cn(
+                          'group flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm transition-colors hover:bg-muted',
+                          note.id === activeItemId && activeView === 'notes' && 'bg-muted font-medium',
+                        )}
+                      >
+                        <FileText className="size-3.5 shrink-0 text-muted-foreground" />
+                        <span className="line-clamp-1 flex-1 text-left">
+                          {note.title || 'Başlıksız not'}
+                        </span>
+                        <button
+                          type="button"
+                          aria-label="Notu sil"
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            deleteNote(note.id)
+                          }}
+                          className="shrink-0 rounded-md p-1 opacity-0 hover:bg-destructive/10 hover:text-destructive group-hover:opacity-100"
+                        >
+                          <Trash2 className="size-3" />
+                        </button>
+                      </div>
+                    ))}
+                    {groupNotes.length === 0 && (
+                      <p className="px-2.5 py-1.5 text-xs text-muted-foreground">Henüz not yok</p>
+                    )}
+                  </div>
+                )}
+              </div>
+            )
+          })}
           {!isSidebarCollapsed && groups.length === 0 && (
             <p className="px-2.5 py-6 text-center text-xs text-muted-foreground">
               Henüz grup yok
@@ -205,7 +321,6 @@ export function Sidebar() {
           {!isSidebarCollapsed && 'Yeni Grup Ekle'}
         </Button>
         <Separator className="my-1" />
-        <CloudSyncDialog iconOnly={isSidebarCollapsed} />
         <SettingsDialog iconOnly={isSidebarCollapsed} />
         {!isSidebarCollapsed && (
           <p className="px-2.5 pt-1 text-center text-xs text-muted-foreground">
