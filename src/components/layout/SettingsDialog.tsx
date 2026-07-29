@@ -154,7 +154,7 @@ export function SettingsDialog({ iconOnly = false }: { iconOnly?: boolean }) {
         {!iconOnly && t('settings.title')}
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent>
+        <DialogContent className="max-h-[85vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>{t('settings.title')}</DialogTitle>
             <DialogDescription>{t('settings.description')}</DialogDescription>

@@ -1,9 +1,9 @@
 export type Language = 'tr' | 'en' | 'es'
 
 export const LANGUAGE_LABELS: Record<Language, string> = {
-  tr: 'Türkçe',
-  en: 'English',
-  es: 'Español',
+  tr: '🇹🇷 Türkçe',
+  en: '🇬🇧 English',
+  es: '🇪🇸 Español',
 }
 
 type Dict = Record<string, string>
@@ -157,6 +157,8 @@ const tr: Dict = {
   'editor.errorImageUploadFailed': 'Görsel yüklenemedi',
   'editor.expandDialogTitle': 'Yapıştırılan İçerik',
   'editor.expandDialogDescription': 'Metni rahatça okuyup düzenleyebilirsiniz.',
+  'editor.voiceDialogTitle': 'Sesli Not',
+  'editor.voiceDialogDescription': 'Konuşmanız metne dönüştürüldü. Düzenleyip nota ekleyebilirsiniz.',
 
   // tag bar
   'tagBar.addTagPlaceholder': 'Etiket ekle...',
@@ -377,6 +379,8 @@ const en: Dict = {
   'editor.errorImageUploadFailed': "Couldn't upload image",
   'editor.expandDialogTitle': 'Pasted Content',
   'editor.expandDialogDescription': 'Comfortably read and edit the text.',
+  'editor.voiceDialogTitle': 'Voice Note',
+  'editor.voiceDialogDescription': 'Your speech has been transcribed. Edit and add to your note.',
 
   'tagBar.addTagPlaceholder': 'Add tag...',
   'tagBar.removeTagAria': 'Remove {tag} tag',
@@ -591,6 +595,8 @@ const es: Dict = {
   'editor.errorImageUploadFailed': 'No se pudo subir la imagen',
   'editor.expandDialogTitle': 'Contenido pegado',
   'editor.expandDialogDescription': 'Lee y edita el texto cómodamente.',
+  'editor.voiceDialogTitle': 'Nota de voz',
+  'editor.voiceDialogDescription': 'Tu discurso ha sido transcrito. Edítalo y añádelo a tu nota.',
 
   'tagBar.addTagPlaceholder': 'Añadir etiqueta...',
   'tagBar.removeTagAria': 'Quitar etiqueta {tag}',

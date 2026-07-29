@@ -91,6 +91,8 @@ export function NoteEditor({ note, actions }: NoteEditorProps) {
   const [isListening, setIsListening] = useState(false)
   const [dictationSupported] = useState(isSpeechRecognitionSupported)
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null)
+  const [voiceDialogOpen, setVoiceDialogOpen] = useState(false)
+  const [voiceDraft, setVoiceDraft] = useState('')
 
   useEffect(() => {
     setTitle(note?.title ?? '')
@@ -197,6 +199,16 @@ export function NoteEditor({ note, actions }: NoteEditorProps) {
     }
   }
 
+  const handleSaveVoiceText = () => {
+    if (voiceDraft.trim()) {
+      contentRef.current?.focus()
+      document.execCommand('insertText', false, `${voiceDraft.trim()} `)
+      handleContentInput()
+    }
+    setVoiceDraft('')
+    setVoiceDialogOpen(false)
+  }
+
   const handleSaveExpandedText = () => {
     if (editingBoxRef.current) {
       setClipboardBoxText(editingBoxRef.current, expandDraft)
@@ -214,26 +226,30 @@ export function NoteEditor({ note, actions }: NoteEditorProps) {
     const recognition = createSpeechRecognition()
     if (!recognition) return
 
-    recognition.lang = 'tr-TR'
-    recognition.continuous = true
-    recognition.interimResults = false
+    recognition.lang = language === 'tr' ? 'tr-TR' : language === 'es' ? 'es-ES' : 'en-US'
+    recognition.continuous = false
+    recognition.interimResults = true
     recognition.onresult = (event) => {
       let transcript = ''
       for (let i = event.resultIndex; i < event.results.length; i++) {
         const result = event.results[i]
-        if (result.isFinal) transcript += result[0].transcript
+        transcript += result[0].transcript
       }
-      if (!transcript) return
-      contentRef.current?.focus()
-      document.execCommand('insertText', false, `${transcript} `)
-      handleContentInput()
+      setVoiceDraft(transcript)
     }
-    recognition.onerror = () => setIsListening(false)
+    recognition.onerror = () => {
+      setIsListening(false)
+      setVoiceDialogOpen(false)
+    }
     recognition.onend = () => {
       setIsListening(false)
       recognitionRef.current = null
+      if (voiceDraft.trim()) {
+        setVoiceDialogOpen(true)
+      }
     }
 
+    setVoiceDraft('')
     recognitionRef.current = recognition
     recognition.start()
     setIsListening(true)
@@ -346,6 +362,39 @@ export function NoteEditor({ note, actions }: NoteEditorProps) {
           />
         </div>
       </ScrollArea>
+
+      <Dialog
+        open={voiceDialogOpen}
+        onOpenChange={(next) => {
+          setVoiceDialogOpen(next)
+          if (!next) setVoiceDraft('')
+        }}
+      >
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>{t('editor.voiceDialogTitle')}</DialogTitle>
+            <DialogDescription>{t('editor.voiceDialogDescription')}</DialogDescription>
+          </DialogHeader>
+          <Textarea
+            autoFocus
+            value={voiceDraft}
+            onChange={(e) => setVoiceDraft(e.target.value)}
+            className="min-h-[200px] resize-none"
+          />
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => {
+                setVoiceDraft('')
+                setVoiceDialogOpen(false)
+              }}
+            >
+              {t('common.cancel')}
+            </Button>
+            <Button onClick={handleSaveVoiceText}>{t('common.save')}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <Dialog
         open={expandDialogOpen}

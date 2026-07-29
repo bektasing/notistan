@@ -40,7 +40,13 @@ export const useAuthStore = create<AuthState>()((set) => ({
 
   signUpWithPassword: async (email, password) => {
     if (!supabase) throw new Error('Supabase yapılandırılmadı')
-    const { error } = await supabase.auth.signUp({ email, password })
+    const { error } = await supabase.auth.signUp({ 
+      email, 
+      password,
+      options: {
+        emailRedirectTo: window.location.origin
+      }
+    })
     if (error) throw error
   },
 
