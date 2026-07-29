@@ -8,6 +8,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { useTranslation } from '@/hooks/use-translation'
 import { cn } from '@/lib/utils'
 
 interface ImageDropDialogProps {
@@ -25,6 +26,7 @@ export function ImageDropDialog({
   uploading,
   error,
 }: ImageDropDialogProps) {
+  const { t } = useTranslation()
   const inputRef = useRef<HTMLInputElement>(null)
   const [dragActive, setDragActive] = useState(false)
 
@@ -44,8 +46,8 @@ export function ImageDropDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Görsel Ekle</DialogTitle>
-          <DialogDescription>Notunuza eklemek istediğiniz görseli seçin</DialogDescription>
+          <DialogTitle>{t('editor.insertImage')}</DialogTitle>
+          <DialogDescription>{t('imageDrop.description')}</DialogDescription>
         </DialogHeader>
 
         <div
@@ -76,7 +78,7 @@ export function ImageDropDialog({
             <ImagePlus className="size-8 text-muted-foreground" />
           )}
           <p className="text-sm text-muted-foreground">
-            {uploading ? 'Görsel yükleniyor...' : 'Görseli buraya sürükleyin veya seçmek için tıklayın'}
+            {uploading ? t('imageDrop.uploading') : t('imageDrop.dropPrompt')}
           </p>
         </div>
 

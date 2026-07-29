@@ -129,4 +129,11 @@ export function initAuth() {
       useAuthStore.setState({ syncStatus: 'offline' })
     }
   })
+
+  // Çevrimdışıyken yapılan yerel değişiklikleri bağlantı geri gelince buluta
+  // gönder / bulutta daha yeni bir sürüm varsa çek (syncWithCloud offline-first'tir).
+  window.addEventListener('online', () => {
+    const session = useAuthStore.getState().session
+    if (session) handleSessionStart(session.user.id)
+  })
 }

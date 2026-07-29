@@ -15,7 +15,7 @@ export function NotesSection({ groupId }: NotesSectionProps) {
   const activeNote = notes.find((n) => n.id === activeItemId && n.groupId === groupId) ?? null
 
   return (
-    <div className="flex flex-1 overflow-hidden">
+    <div className="flex min-h-0 flex-1 overflow-hidden">
       <NoteEditor
         note={activeNote}
         actions={{

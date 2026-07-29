@@ -3,6 +3,7 @@ import { CloudCheck, Eye, EyeOff, X } from 'lucide-react'
 
 import { useAuthStore } from '@/store/useAuthStore'
 import { useUIStore } from '@/store/useUIStore'
+import { useTranslation } from '@/hooks/use-translation'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
@@ -10,6 +11,7 @@ import { cn } from '@/lib/utils'
 type AuthTab = 'login' | 'register' | 'forgot'
 
 export function AuthScreen() {
+  const { t } = useTranslation()
   const open = useUIStore((s) => s.authScreenOpen)
   const setOpen = useUIStore((s) => s.setAuthScreenOpen)
   const signInWithPassword = useAuthStore((s) => s.signInWithPassword)
@@ -48,11 +50,11 @@ export function AuthScreen() {
   const handleForgotPasswordSubmit = async () => {
     const trimmedEmail = resetEmail.trim()
     if (!trimmedEmail) {
-      setResetError('E-posta adresi girin')
+      setResetError(t('auth.errorEmailRequired'))
       return
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
-      setResetError('Geçerli bir e-posta girin')
+      setResetError(t('auth.errorEmailInvalid'))
       return
     }
     setResetSubmitting(true)
@@ -61,7 +63,7 @@ export function AuthScreen() {
       await resetPasswordForEmail(trimmedEmail)
       setResetSent(true)
     } catch (err) {
-      setResetError(err instanceof Error ? err.message : 'Bir şeyler ters gitti')
+      setResetError(err instanceof Error ? err.message : t('auth.errorGeneric'))
     } finally {
       setResetSubmitting(false)
     }
@@ -81,10 +83,10 @@ export function AuthScreen() {
 
   const validate = (): string | null => {
     const trimmedEmail = email.trim()
-    if (!trimmedEmail) return 'E-posta adresi girin'
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) return 'Geçerli bir e-posta girin'
-    if (password.length < 6) return 'Şifre en az 6 karakter olmalı'
-    if (tab === 'register' && password !== passwordConfirm) return 'Şifreler eşleşmiyor'
+    if (!trimmedEmail) return t('auth.errorEmailRequired')
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) return t('auth.errorEmailInvalid')
+    if (password.length < 6) return t('auth.errorPasswordTooShort')
+    if (tab === 'register' && password !== passwordConfirm) return t('auth.errorPasswordMismatch')
     return null
   }
 
@@ -105,7 +107,7 @@ export function AuthScreen() {
         resetAndClose()
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Bir şeyler ters gitti')
+      setError(err instanceof Error ? err.message : t('auth.errorGeneric'))
     } finally {
       setSubmitting(false)
     }
@@ -115,7 +117,7 @@ export function AuthScreen() {
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-background">
       <button
         type="button"
-        aria-label="Kapat"
+        aria-label={t('auth.close')}
         onClick={resetAndClose}
         className="absolute top-4 right-4 rounded-md p-2 text-muted-foreground hover:bg-muted hover:text-foreground"
       >
@@ -127,10 +129,8 @@ export function AuthScreen() {
           <div className="flex size-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
             <CloudCheck className="size-5" />
           </div>
-          <h1 className="text-lg font-semibold">Notistan Bulut</h1>
-          <p className="text-sm text-muted-foreground">
-            Verilerinizi cihazlar arasında eşitlemek için giriş yapın
-          </p>
+          <h1 className="text-lg font-semibold">{t('auth.cloudTitle')}</h1>
+          <p className="text-sm text-muted-foreground">{t('auth.cloudSubtitle')}</p>
         </div>
 
         {tab !== 'forgot' && (
@@ -146,7 +146,7 @@ export function AuthScreen() {
                 setRegistered(false)
               }}
             >
-              Giriş Yap
+              {t('auth.login')}
             </Button>
             <Button
               type="button"
@@ -159,7 +159,7 @@ export function AuthScreen() {
                 setRegistered(false)
               }}
             >
-              Kayıt Ol
+              {t('auth.register')}
             </Button>
           </div>
         )}
@@ -167,10 +167,7 @@ export function AuthScreen() {
         {tab === 'forgot' ? (
           resetSent ? (
             <div className="flex flex-col items-center gap-3 rounded-lg border border-border p-4 text-center text-sm text-muted-foreground">
-              <p>
-                <span className="font-medium text-foreground">{resetEmail}</span> adresine bir
-                şifre sıfırlama bağlantısı gönderildi. Gelen kutunuzu kontrol edin.
-              </p>
+              <p>{t('auth.resetSentMessage', { email: resetEmail })}</p>
               <Button
                 size="sm"
                 variant="outline"
@@ -179,7 +176,7 @@ export function AuthScreen() {
                   setResetSent(false)
                 }}
               >
-                Giriş ekranına dön
+                {t('auth.backToLogin')}
               </Button>
             </div>
           ) : (
@@ -190,15 +187,13 @@ export function AuthScreen() {
                 void handleForgotPasswordSubmit()
               }}
             >
-              <p className="text-sm text-muted-foreground">
-                E-posta adresinizi girin, şifre sıfırlama bağlantısını gönderelim.
-              </p>
+              <p className="text-sm text-muted-foreground">{t('auth.forgotIntro')}</p>
               <div className="flex flex-col gap-1.5">
                 <label
                   htmlFor="reset-email"
                   className="text-xs font-medium text-muted-foreground"
                 >
-                  E-posta
+                  {t('auth.emailLabel')}
                 </label>
                 <Input
                   id="reset-email"
@@ -209,14 +204,14 @@ export function AuthScreen() {
                     setResetEmail(e.target.value)
                     setResetError(null)
                   }}
-                  placeholder="ornek@eposta.com"
+                  placeholder={t('auth.emailPlaceholder')}
                 />
               </div>
 
               {resetError && <p className="text-xs text-destructive">{resetError}</p>}
 
               <Button type="submit" disabled={resetSubmitting} className="mt-1">
-                {resetSubmitting ? 'Gönderiliyor...' : 'Sıfırlama Bağlantısı Gönder'}
+                {resetSubmitting ? t('auth.sending') : t('auth.sendResetLink')}
               </Button>
               <Button
                 type="button"
@@ -227,18 +222,15 @@ export function AuthScreen() {
                   setResetError(null)
                 }}
               >
-                Giriş ekranına dön
+                {t('auth.backToLogin')}
               </Button>
             </form>
           )
         ) : registered ? (
           <div className="flex flex-col items-center gap-3 rounded-lg border border-border p-4 text-center text-sm text-muted-foreground">
-            <p>
-              <span className="font-medium text-foreground">{email}</span> adresine bir
-              doğrulama e-postası gönderildi. Onayladıktan sonra giriş yapabilirsiniz.
-            </p>
+            <p>{t('auth.registeredMessage', { email })}</p>
             <Button size="sm" variant="outline" onClick={() => setTab('login')}>
-              Giriş ekranına dön
+              {t('auth.backToLogin')}
             </Button>
           </div>
         ) : (
@@ -251,7 +243,7 @@ export function AuthScreen() {
           >
             <div className="flex flex-col gap-1.5">
               <label htmlFor="auth-email" className="text-xs font-medium text-muted-foreground">
-                E-posta
+                {t('auth.emailLabel')}
               </label>
               <Input
                 id="auth-email"
@@ -259,13 +251,13 @@ export function AuthScreen() {
                 autoFocus
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="ornek@eposta.com"
+                placeholder={t('auth.emailPlaceholder')}
               />
             </div>
 
             <div className="flex flex-col gap-1.5">
               <label htmlFor="auth-password" className="text-xs font-medium text-muted-foreground">
-                Şifre
+                {t('auth.passwordLabel')}
               </label>
               <div className="relative">
                 <Input
@@ -273,12 +265,12 @@ export function AuthScreen() {
                   type={showPassword ? 'text' : 'password'}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="En az 6 karakter"
+                  placeholder={t('auth.passwordPlaceholder')}
                   className="pr-9"
                 />
                 <button
                   type="button"
-                  aria-label={showPassword ? 'Şifreyi gizle' : 'Şifreyi göster'}
+                  aria-label={showPassword ? t('auth.hidePassword') : t('auth.showPassword')}
                   onClick={() => setShowPassword((v) => !v)}
                   className="absolute top-1/2 right-2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                 >
@@ -296,7 +288,7 @@ export function AuthScreen() {
                   }}
                   className="self-end text-xs text-muted-foreground hover:text-foreground hover:underline"
                 >
-                  Şifremi Unuttum?
+                  {t('auth.forgotPassword')}
                 </button>
               )}
             </div>
@@ -307,14 +299,14 @@ export function AuthScreen() {
                   htmlFor="auth-password-confirm"
                   className="text-xs font-medium text-muted-foreground"
                 >
-                  Şifre Tekrar
+                  {t('auth.passwordConfirmLabel')}
                 </label>
                 <Input
                   id="auth-password-confirm"
                   type={showPassword ? 'text' : 'password'}
                   value={passwordConfirm}
                   onChange={(e) => setPasswordConfirm(e.target.value)}
-                  placeholder="Şifrenizi tekrar girin"
+                  placeholder={t('auth.passwordConfirmPlaceholder')}
                   className={cn(
                     passwordConfirm && password !== passwordConfirm && 'border-destructive',
                   )}
@@ -326,10 +318,10 @@ export function AuthScreen() {
 
             <Button type="submit" disabled={submitting} className="mt-1">
               {submitting
-                ? 'Lütfen bekleyin...'
+                ? t('auth.submitting')
                 : tab === 'register'
-                  ? 'Kayıt Ol'
-                  : 'Giriş Yap'}
+                  ? t('auth.register')
+                  : t('auth.login')}
             </Button>
           </form>
         )}

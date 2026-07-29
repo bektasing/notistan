@@ -4,6 +4,7 @@ import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 
 import type { Todo } from '@/types'
+import { useTranslation } from '@/hooks/use-translation'
 import { Badge } from '@/components/ui/badge'
 import { Progress } from '@/components/ui/progress'
 import { cn } from '@/lib/utils'
@@ -35,6 +36,7 @@ export const KanbanCardVisual = forwardRef<HTMLDivElement, KanbanCardVisualProps
     },
     ref,
   ) => {
+    const { t } = useTranslation()
     const subtasks = todo.subtasks ?? []
     const completedCount = subtasks.filter((subtask) => subtask.isCompleted).length
     const progress =
@@ -71,7 +73,7 @@ export const KanbanCardVisual = forwardRef<HTMLDivElement, KanbanCardVisualProps
           {onDelete && (
             <button
               type="button"
-              aria-label="Görevi sil"
+              aria-label={t('kanbanCard.deleteAria')}
               onClick={(e) => {
                 e.stopPropagation()
                 onDelete()
@@ -95,14 +97,14 @@ export const KanbanCardVisual = forwardRef<HTMLDivElement, KanbanCardVisualProps
           <div className="flex flex-col gap-1">
             <Progress value={progress} className="h-1.5" />
             <span className="text-xs text-muted-foreground">
-              {completedCount}/{subtasks.length} alt görev
+              {t('kanbanCard.subtasksCount', { completed: completedCount, total: subtasks.length })}
             </span>
           </div>
         )}
         {isTimedOut && (
           <Badge variant="destructive" className="w-fit gap-1">
             <Clock className="size-3" />
-            Zaman Aşımı
+            {t('kanbanCard.timedOut')}
           </Badge>
         )}
       </div>

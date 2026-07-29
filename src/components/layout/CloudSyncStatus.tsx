@@ -2,11 +2,11 @@ import { Cloud, CloudOff, LoaderCircle } from 'lucide-react'
 
 import type { SyncStatus } from '@/store/useAuthStore'
 
-export const SYNC_STATUS_META: Record<SyncStatus, { label: string; className: string }> = {
-  offline: { label: 'Çevrimdışı', className: 'text-muted-foreground' },
-  syncing: { label: 'Eşitleniyor...', className: 'text-yellow-600 dark:text-yellow-400' },
-  synced: { label: 'Eşitlendi', className: 'text-green-600 dark:text-green-400' },
-  error: { label: 'Eşitleme hatası', className: 'text-destructive' },
+export const SYNC_STATUS_META: Record<SyncStatus, { labelKey: string; className: string }> = {
+  offline: { labelKey: 'syncStatus.offline', className: 'text-muted-foreground' },
+  syncing: { labelKey: 'syncStatus.syncing', className: 'text-yellow-600 dark:text-yellow-400' },
+  synced: { labelKey: 'syncStatus.synced', className: 'text-green-600 dark:text-green-400' },
+  error: { labelKey: 'syncStatus.error', className: 'text-destructive' },
 }
 
 export function CloudSyncStatusIcon({ status }: { status: SyncStatus }) {

@@ -3,6 +3,7 @@ import { Download, FileJson, FileText } from 'lucide-react'
 
 import { useStore } from '@/store/useStore'
 import { useUIStore } from '@/store/useUIStore'
+import { useTranslation } from '@/hooks/use-translation'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -14,6 +15,7 @@ import {
 import { exportAllDataAsJson, exportNoteAsMarkdown } from '@/lib/export'
 
 export function ExportDialog() {
+  const { t } = useTranslation()
   const [open, setOpen] = useState(false)
   const groups = useStore((s) => s.groups)
   const notes = useStore((s) => s.notes)
@@ -28,15 +30,13 @@ export function ExportDialog() {
     <>
       <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
         <Download data-icon="inline-start" />
-        Dışa Aktar
+        {t('export.button')}
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Veri Dışa Aktarma</DialogTitle>
-            <DialogDescription>
-              Notların ve görevlerin güvende — dilediğin zaman indirebilirsin.
-            </DialogDescription>
+            <DialogTitle>{t('export.title')}</DialogTitle>
+            <DialogDescription>{t('export.description')}</DialogDescription>
           </DialogHeader>
           <div className="flex flex-col gap-2">
             <Button
@@ -48,7 +48,7 @@ export function ExportDialog() {
               }}
             >
               <FileJson data-icon="inline-start" />
-              Tüm Verileri JSON Olarak İndir
+              {t('export.downloadJson')}
             </Button>
             <Button
               variant="outline"
@@ -61,9 +61,7 @@ export function ExportDialog() {
               }}
             >
               <FileText data-icon="inline-start" />
-              {activeNote
-                ? `Açık notu Markdown olarak indir`
-                : 'Markdown indirmek için bir not açın'}
+              {activeNote ? t('export.downloadMarkdown') : t('export.openNoteForMarkdown')}
             </Button>
           </div>
         </DialogContent>

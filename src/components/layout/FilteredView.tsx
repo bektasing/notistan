@@ -2,6 +2,7 @@ import { FileText, ListTodo, X } from 'lucide-react'
 
 import { useStore } from '@/store/useStore'
 import { useUIStore } from '@/store/useUIStore'
+import { useTranslation } from '@/hooks/use-translation'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { ScrollArea } from '@/components/ui/scroll-area'
@@ -13,6 +14,7 @@ interface FilteredViewProps {
 }
 
 export function FilteredView({ tag }: FilteredViewProps) {
+  const { t } = useTranslation()
   const notes = useStore((s) => s.notes)
   const todos = useStore((s) => s.todos)
   const toggleTodo = useStore((s) => s.toggleTodo)
@@ -39,22 +41,20 @@ export function FilteredView({ tag }: FilteredViewProps) {
   }
 
   return (
-    <div className="flex flex-1 flex-col overflow-hidden">
+    <div className="flex min-h-0 flex-1 flex-col overflow-hidden animate-in fade-in duration-150">
       <div className="flex items-center justify-between px-4 py-3">
-        <h1 className="line-clamp-1 text-sm font-semibold">
-          #{tag} etiketli sonuçlar
-        </h1>
+        <h1 className="line-clamp-1 text-sm font-semibold">{t('filtered.title', { tag })}</h1>
         <Button variant="ghost" size="sm" onClick={() => setActiveTagFilter(null)}>
           <X data-icon="inline-start" />
-          Filtreyi Kapat
+          {t('filtered.close')}
         </Button>
       </div>
       <Separator />
-      <ScrollArea className="flex-1">
+      <ScrollArea className="min-h-0 flex-1">
         <div className="mx-auto flex max-w-2xl flex-col gap-6 p-4">
           <div>
             <h2 className="mb-1 px-1 text-xs font-medium text-muted-foreground">
-              Notlar
+              {t('common.notesTab')}
             </h2>
             <div className="flex flex-col gap-0.5">
               {matchingNotes.map((note) => (
@@ -74,24 +74,24 @@ export function FilteredView({ tag }: FilteredViewProps) {
                   <FileText className="size-4 shrink-0 text-muted-foreground" />
                   <div className="flex min-w-0 flex-col">
                     <span className="line-clamp-1 text-sm font-medium">
-                      {note.title || 'Başlıksız not'}
+                      {note.title || t('sidebar.untitledNote')}
                     </span>
                     <span className="line-clamp-1 text-xs text-muted-foreground">
-                      {stripHtml(note.content) || 'Boş not'}
+                      {stripHtml(note.content) || t('filtered.emptyNote')}
                     </span>
                   </div>
                 </div>
               ))}
               {matchingNotes.length === 0 && (
                 <p className="px-2.5 py-3 text-xs text-muted-foreground">
-                  Bu etikete sahip not yok
+                  {t('filtered.noTaggedNotes')}
                 </p>
               )}
             </div>
           </div>
           <div>
             <h2 className="mb-1 px-1 text-xs font-medium text-muted-foreground">
-              Görevler
+              {t('common.tasksTab')}
             </h2>
             <div className="flex flex-col gap-0.5">
               {matchingTodos.map((todo) => (
@@ -119,7 +119,7 @@ export function FilteredView({ tag }: FilteredViewProps) {
               ))}
               {matchingTodos.length === 0 && (
                 <p className="px-2.5 py-3 text-xs text-muted-foreground">
-                  Bu etikete sahip görev yok
+                  {t('filtered.noTaggedTasks')}
                 </p>
               )}
             </div>

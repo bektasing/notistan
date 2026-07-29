@@ -5,6 +5,7 @@ import type { TodoActions } from '@/types'
 import { useAuthStore } from '@/store/useAuthStore'
 import { useUIStore } from '@/store/useUIStore'
 import { useSharedNotesStore } from '@/store/useSharedNotesStore'
+import { useTranslation } from '@/hooks/use-translation'
 import { MAX_COLLABORATORS } from '@/lib/shared-notes'
 import { isSupabaseConfigured } from '@/lib/supabase'
 import { Button } from '@/components/ui/button'
@@ -17,6 +18,7 @@ import { TodoModule } from '@/components/todo/TodoModule'
 type ShareTab = 'notes' | 'todos'
 
 export function SharedNoteEditor() {
+  const { t } = useTranslation()
   const session = useAuthStore((s) => s.session)
   const setAuthScreenOpen = useUIStore((s) => s.setAuthScreenOpen)
 
@@ -67,10 +69,7 @@ export function SharedNoteEditor() {
     return (
       <div className="flex flex-1 flex-col items-center justify-center gap-2 p-6 text-center text-muted-foreground">
         <Users2 className="size-8" />
-        <p className="text-sm">
-          Ortak notlar için bulut senkronizasyonu yapılandırılmalı (VITE_SUPABASE_URL /
-          VITE_SUPABASE_ANON_KEY).
-        </p>
+        <p className="text-sm">{t('sharedEditor.notConfigured')}</p>
       </div>
     )
   }
@@ -79,9 +78,9 @@ export function SharedNoteEditor() {
     return (
       <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center text-muted-foreground">
         <Users2 className="size-8" />
-        <p className="text-sm">Ortak notları kullanmak için giriş yapın</p>
+        <p className="text-sm">{t('sharedEditor.signInPrompt')}</p>
         <Button size="sm" onClick={() => setAuthScreenOpen(true)}>
-          Giriş Yap
+          {t('auth.login')}
         </Button>
       </div>
     )
@@ -91,7 +90,7 @@ export function SharedNoteEditor() {
     return (
       <div className="flex flex-1 flex-col items-center justify-center gap-2 text-muted-foreground">
         <Users2 className="size-8" />
-        <p className="text-sm">Soldan bir ortak not seçin ya da yeni bir tane oluşturun</p>
+        <p className="text-sm">{t('sharedEditor.selectNotePrompt')}</p>
       </div>
     )
   }
@@ -104,11 +103,11 @@ export function SharedNoteEditor() {
   }
 
   return (
-    <div className="flex flex-1 flex-col overflow-hidden">
+    <div className="flex min-h-0 flex-1 flex-col overflow-hidden animate-in fade-in duration-150">
       <div className="flex items-center justify-between gap-3 px-4 py-3">
         <span className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
           <Users2 className="size-3.5" />
-          Ortak Not
+          {t('sharedEditor.label')}
         </span>
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-1 rounded-lg bg-muted p-0.5">
@@ -117,29 +116,29 @@ export function SharedNoteEditor() {
               size="sm"
               onClick={() => setTab('notes')}
             >
-              Notlar
+              {t('common.notesTab')}
             </Button>
             <Button
               variant={tab === 'todos' ? 'default' : 'ghost'}
               size="sm"
               onClick={() => setTab('todos')}
             >
-              Görevler
+              {t('common.tasksTab')}
             </Button>
           </div>
           {saving && (
             <span className="flex items-center gap-1 text-xs text-muted-foreground">
               <LoaderCircle className="size-3 animate-spin" />
-              Kaydediliyor
+              {t('sharedEditor.saving')}
             </span>
           )}
           {isOwner && (
             <Button
               variant="ghost"
               size="icon-sm"
-              aria-label="Notu sil"
+              aria-label={t('sharedEditor.deleteNoteAria')}
               onClick={() => {
-                if (window.confirm('Bu ortak not silinsin mi?')) {
+                if (window.confirm(t('sidebar.deleteSharedNoteConfirm'))) {
                   void deleteNote(activeNote.id)
                 }
               }}
@@ -158,7 +157,7 @@ export function SharedNoteEditor() {
             {isOwner && (
               <button
                 type="button"
-                aria-label={`${email} kaldır`}
+                aria-label={t('sharedEditor.removeCollaboratorAria', { email })}
                 onClick={() => void removeCollaborator(email)}
                 className="ml-0.5"
               >
@@ -178,10 +177,15 @@ export function SharedNoteEditor() {
                   handleInvite()
                 }
               }}
-              placeholder="E-posta ile davet et"
+              placeholder={t('sharedEditor.invitePlaceholder')}
               className="h-7 w-44 text-xs"
             />
-            <Button variant="secondary" size="icon-sm" aria-label="Davet et" onClick={handleInvite}>
+            <Button
+              variant="secondary"
+              size="icon-sm"
+              aria-label={t('sharedEditor.inviteAria')}
+              onClick={handleInvite}
+            >
               <UserPlus className="size-3.5" />
             </Button>
           </div>
@@ -191,18 +195,22 @@ export function SharedNoteEditor() {
       <Separator />
 
       {tab === 'notes' ? (
-        <NoteEditor
-          note={{ id: activeNote.id, title: activeNote.title, content: activeContent }}
-          actions={{
-            updateContent: (_id, content, title) => {
-              updateActiveContent(content)
-              if (title !== activeNote.title) void renameActiveNote(title)
-            },
-            debounceMs: 0,
-          }}
-        />
+        <div key="notes" className="flex min-h-0 flex-1 animate-in fade-in duration-150">
+          <NoteEditor
+            note={{ id: activeNote.id, title: activeNote.title, content: activeContent }}
+            actions={{
+              updateContent: (_id, content, title) => {
+                updateActiveContent(content)
+                if (title !== activeNote.title) void renameActiveNote(title)
+              },
+              debounceMs: 0,
+            }}
+          />
+        </div>
       ) : (
-        <TodoModule todos={activeTodos} actions={todoActions} />
+        <div key="todos" className="flex min-h-0 flex-1 animate-in fade-in duration-150">
+          <TodoModule todos={activeTodos} actions={todoActions} />
+        </div>
       )}
     </div>
   )

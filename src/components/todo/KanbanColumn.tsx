@@ -4,6 +4,7 @@ import { useDroppable } from '@dnd-kit/core'
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
 
 import type { Todo, TodoActions, TodoStatus } from '@/types'
+import { useTranslation } from '@/hooks/use-translation'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { ScrollArea } from '@/components/ui/scroll-area'
@@ -33,6 +34,7 @@ export function KanbanColumn({
   actions,
   onOpenDetail,
 }: KanbanColumnProps) {
+  const { t } = useTranslation()
   const [text, setText] = useState('')
   const { setNodeRef, isOver } = useDroppable({ id: status })
 
@@ -56,7 +58,7 @@ export function KanbanColumn({
           {todos.length}
         </span>
       </div>
-      <ScrollArea className="flex-1">
+      <ScrollArea className="min-h-0 flex-1">
         <div
           ref={setNodeRef}
           className={cn(
@@ -81,7 +83,7 @@ export function KanbanColumn({
           </SortableContext>
           {todos.length === 0 && (
             <p className="py-6 text-center text-xs text-muted-foreground">
-              Görev yok
+              {t('kanban.noTasks')}
             </p>
           )}
         </div>
@@ -97,13 +99,13 @@ export function KanbanColumn({
                 handleAdd()
               }
             }}
-            placeholder="Yeni görev ekle..."
+            placeholder={t('kanban.addTaskPlaceholder')}
             className="h-8 text-xs"
           />
           <Button
             variant="secondary"
             size="icon-sm"
-            aria-label="Görev ekle"
+            aria-label={t('kanban.addTaskAria')}
             onClick={handleAdd}
           >
             <Plus />

@@ -29,10 +29,12 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { SettingsDialog } from '@/components/layout/SettingsDialog'
+import { useTranslation } from '@/hooks/use-translation'
 import { APP_VERSION } from '@/lib/version'
 import { cn } from '@/lib/utils'
 
 export function Sidebar() {
+  const { t } = useTranslation()
   const groups = useStore((s) => s.groups)
   const notes = useStore((s) => s.notes)
   const todos = useStore((s) => s.todos)
@@ -124,7 +126,7 @@ export function Sidebar() {
 
   const handleAddNote = (groupId: string, e: MouseEvent) => {
     e.stopPropagation()
-    addNote(groupId, 'Yeni Not')
+    addNote(groupId, t('sidebar.newNoteTitle'))
     const created = useStore.getState().notes.filter((n) => n.groupId === groupId).at(-1)
     if (created) handleSelectNote(groupId, created.id)
     else expandGroup(groupId)
@@ -149,12 +151,12 @@ export function Sidebar() {
     }
     setActiveSection('shared-notes')
     setSharedExpanded(true)
-    void createSharedNote(session.user.id, 'Adsız Not')
+    void createSharedNote(session.user.id, t('sidebar.untitledSharedNote'))
   }
 
   const handleDeleteSharedNote = (id: string, e: MouseEvent) => {
     e.stopPropagation()
-    if (window.confirm('Bu ortak not silinsin mi?')) {
+    if (window.confirm(t('sidebar.deleteSharedNoteConfirm'))) {
       void deleteSharedNote(id)
     }
   }
@@ -174,7 +176,7 @@ export function Sidebar() {
   return (
     <div
       className={cn(
-        'flex shrink-0 flex-col border-r border-border bg-muted/20 transition-[width] duration-200',
+        'flex shrink-0 flex-col border-r border-border bg-muted/20 transition-[width] duration-200 ease-in-out',
         isSidebarCollapsed ? 'w-16' : 'w-64',
       )}
     >
@@ -188,8 +190,8 @@ export function Sidebar() {
         <Button
           variant="ghost"
           size="icon-sm"
-          aria-label={isSidebarCollapsed ? 'Paneli genişlet' : 'Paneli daralt'}
-          title={isSidebarCollapsed ? 'Paneli genişlet' : 'Paneli daralt'}
+          aria-label={isSidebarCollapsed ? t('sidebar.expand') : t('sidebar.collapse')}
+          title={isSidebarCollapsed ? t('sidebar.expand') : t('sidebar.collapse')}
           onClick={toggleSidebarCollapsed}
         >
           {isSidebarCollapsed ? <PanelLeftOpen /> : <PanelLeftClose />}
@@ -200,7 +202,7 @@ export function Sidebar() {
         <div
           role="button"
           tabIndex={0}
-          title="Ortak Notlar"
+          title={t('sidebar.sharedNotes')}
           onClick={handleSelectSharedSection}
           onKeyDown={(e) => {
             if (e.key === 'Enter' || e.key === ' ') {
@@ -217,7 +219,9 @@ export function Sidebar() {
           {!isSidebarCollapsed && (
             <button
               type="button"
-              aria-label={sharedExpanded ? 'Ortak notları daralt' : 'Ortak notları genişlet'}
+              aria-label={
+                sharedExpanded ? t('sidebar.collapseSharedNotes') : t('sidebar.expandSharedNotes')
+              }
               onClick={(e) => {
                 e.stopPropagation()
                 setSharedExpanded((v) => !v)
@@ -232,12 +236,12 @@ export function Sidebar() {
           <Users2 className="size-4 shrink-0 text-muted-foreground" />
           {!isSidebarCollapsed && (
             <>
-              <span className="flex-1 text-left">Ortak Notlar</span>
+              <span className="flex-1 text-left">{t('sidebar.sharedNotes')}</span>
               <button
                 type="button"
-                aria-label="Yeni ortak not"
+                aria-label={t('sidebar.addSharedNote')}
                 onClick={handleAddSharedNote}
-                className="shrink-0 rounded-md p-1 opacity-0 hover:bg-muted group-hover:opacity-100"
+                className="shrink-0 rounded-md p-1 opacity-0 transition-opacity hover:bg-muted group-hover:opacity-100"
               >
                 <Plus className="size-3.5" />
               </button>
@@ -246,10 +250,10 @@ export function Sidebar() {
         </div>
 
         {!isSidebarCollapsed && sharedExpanded && (
-          <div className="flex flex-col gap-0.5 py-0.5 pl-6">
+          <div className="flex flex-col gap-0.5 py-0.5 pl-6 animate-in fade-in slide-in-from-top-1 duration-150">
             {!session && (
               <p className="px-2.5 py-1.5 text-xs text-muted-foreground">
-                Giriş yapınca ortak notlarınız burada listelenir
+                {t('sidebar.signInToSeeShared')}
               </p>
             )}
             {session && sharedNotesLoading && (
@@ -258,14 +262,16 @@ export function Sidebar() {
               </div>
             )}
             {session && !sharedNotesLoading && sharedNotes.length === 0 && (
-              <p className="px-2.5 py-1.5 text-xs text-muted-foreground">Henüz ortak not yok</p>
+              <p className="px-2.5 py-1.5 text-xs text-muted-foreground">
+                {t('sidebar.noSharedNotes')}
+              </p>
             )}
             {sharedNotes.map((note) => (
               <div
                 key={note.id}
                 role="button"
                 tabIndex={0}
-                title={note.title || 'Adsız Not'}
+                title={note.title || t('sidebar.untitledSharedNote')}
                 onClick={() => handleSelectSharedNote(note.id)}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' || e.key === ' ') {
@@ -282,14 +288,14 @@ export function Sidebar() {
               >
                 <FileText className="size-3.5 shrink-0 text-muted-foreground" />
                 <span className="line-clamp-1 flex-1 text-left">
-                  {note.title || 'Adsız Not'}
+                  {note.title || t('sidebar.untitledSharedNote')}
                 </span>
                 {session && note.ownerId === session.user.id && (
                   <button
                     type="button"
-                    aria-label="Notu sil"
+                    aria-label={t('sidebar.deleteNote')}
                     onClick={(e) => handleDeleteSharedNote(note.id, e)}
-                    className="shrink-0 rounded-md p-1 opacity-0 hover:bg-destructive/10 hover:text-destructive group-hover:opacity-100"
+                    className="shrink-0 rounded-md p-1 opacity-0 transition-opacity hover:bg-destructive/10 hover:text-destructive group-hover:opacity-100"
                   >
                     <Trash2 className="size-3" />
                   </button>
@@ -300,7 +306,7 @@ export function Sidebar() {
         )}
       </div>
       <Separator />
-      <ScrollArea className="flex-1">
+      <ScrollArea className="min-h-0 flex-1">
         <div className="flex flex-col gap-0.5 p-2">
           {groups.map((group) => {
             const isExpanded = expandedGroupIds.has(group.id)
@@ -331,7 +337,7 @@ export function Sidebar() {
                   {!isSidebarCollapsed && (
                     <button
                       type="button"
-                      aria-label={isExpanded ? 'Grubu daralt' : 'Grubu genişlet'}
+                      aria-label={isExpanded ? t('sidebar.collapseGroup') : t('sidebar.expandGroup')}
                       onClick={(e) => handleToggleExpand(group.id, e)}
                       className="shrink-0 rounded-md p-0.5 text-muted-foreground hover:bg-muted"
                     >
@@ -346,26 +352,22 @@ export function Sidebar() {
                       <span className="line-clamp-1 flex-1 text-left">{group.name}</span>
                       <button
                         type="button"
-                        aria-label="Gruba not ekle"
+                        aria-label={t('sidebar.addNoteToGroup')}
                         onClick={(e) => handleAddNote(group.id, e)}
-                        className="shrink-0 rounded-md p-1 opacity-0 hover:bg-muted group-hover:opacity-100"
+                        className="shrink-0 rounded-md p-1 opacity-0 transition-opacity hover:bg-muted group-hover:opacity-100"
                       >
                         <Plus className="size-3.5" />
                       </button>
                       <button
                         type="button"
-                        aria-label="Grubu sil"
+                        aria-label={t('sidebar.deleteGroup')}
                         onClick={(e) => {
                           e.stopPropagation()
-                          if (
-                            window.confirm(
-                              'Bu grup ve içindeki tüm not ile görevler silinsin mi?',
-                            )
-                          ) {
+                          if (window.confirm(t('sidebar.deleteGroupConfirm'))) {
                             deleteGroup(group.id)
                           }
                         }}
-                        className="shrink-0 rounded-md p-1 opacity-0 hover:bg-destructive/10 hover:text-destructive group-hover:opacity-100"
+                        className="shrink-0 rounded-md p-1 opacity-0 transition-opacity hover:bg-destructive/10 hover:text-destructive group-hover:opacity-100"
                       >
                         <Trash2 className="size-3.5" />
                       </button>
@@ -374,13 +376,13 @@ export function Sidebar() {
                 </div>
 
                 {!isSidebarCollapsed && isExpanded && (
-                  <div className="flex flex-col gap-0.5 py-0.5 pl-6">
+                  <div className="flex flex-col gap-0.5 py-0.5 pl-6 animate-in fade-in slide-in-from-top-1 duration-150">
                     {groupNotes.map((note) => (
                       <div
                         key={note.id}
                         role="button"
                         tabIndex={0}
-                        title={note.title || 'Başlıksız not'}
+                        title={note.title || t('sidebar.untitledNote')}
                         onClick={() => handleSelectNote(group.id, note.id)}
                         onKeyDown={(e) => {
                           if (e.key === 'Enter' || e.key === ' ') {
@@ -395,23 +397,25 @@ export function Sidebar() {
                       >
                         <FileText className="size-3.5 shrink-0 text-muted-foreground" />
                         <span className="line-clamp-1 flex-1 text-left">
-                          {note.title || 'Başlıksız not'}
+                          {note.title || t('sidebar.untitledNote')}
                         </span>
                         <button
                           type="button"
-                          aria-label="Notu sil"
+                          aria-label={t('sidebar.deleteNote')}
                           onClick={(e) => {
                             e.stopPropagation()
                             deleteNote(note.id)
                           }}
-                          className="shrink-0 rounded-md p-1 opacity-0 hover:bg-destructive/10 hover:text-destructive group-hover:opacity-100"
+                          className="shrink-0 rounded-md p-1 opacity-0 transition-opacity hover:bg-destructive/10 hover:text-destructive group-hover:opacity-100"
                         >
                           <Trash2 className="size-3" />
                         </button>
                       </div>
                     ))}
                     {groupNotes.length === 0 && (
-                      <p className="px-2.5 py-1.5 text-xs text-muted-foreground">Henüz not yok</p>
+                      <p className="px-2.5 py-1.5 text-xs text-muted-foreground">
+                        {t('sidebar.noNotes')}
+                      </p>
                     )}
                   </div>
                 )}
@@ -420,7 +424,7 @@ export function Sidebar() {
           })}
           {!isSidebarCollapsed && groups.length === 0 && (
             <p className="px-2.5 py-6 text-center text-xs text-muted-foreground">
-              Henüz grup yok
+              {t('sidebar.noGroups')}
             </p>
           )}
         </div>
@@ -429,7 +433,7 @@ export function Sidebar() {
             <Separator />
             <div className="px-4 py-2">
               <span className="text-xs font-medium text-muted-foreground">
-                Filtreler
+                {t('sidebar.filters')}
               </span>
             </div>
             <div className="flex flex-wrap gap-1.5 px-3 pb-3">
@@ -455,18 +459,18 @@ export function Sidebar() {
         <Button
           variant="ghost"
           className={cn('w-full', isSidebarCollapsed ? 'justify-center px-0' : 'justify-start')}
-          aria-label="Yeni Grup Ekle"
-          title="Yeni Grup Ekle"
+          aria-label={t('sidebar.addGroup')}
+          title={t('sidebar.addGroup')}
           onClick={() => setDialogOpen(true)}
         >
           <Plus data-icon={isSidebarCollapsed ? undefined : 'inline-start'} />
-          {!isSidebarCollapsed && 'Yeni Grup Ekle'}
+          {!isSidebarCollapsed && t('sidebar.addGroup')}
         </Button>
         <Separator className="my-1" />
         <SettingsDialog iconOnly={isSidebarCollapsed} />
         {!isSidebarCollapsed && (
           <p className="px-2.5 pt-1 text-center text-xs text-muted-foreground">
-            Notistan v{APP_VERSION}
+            {t('sidebar.version', { version: APP_VERSION })}
           </p>
         )}
       </div>
@@ -474,7 +478,7 @@ export function Sidebar() {
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Yeni Grup</DialogTitle>
+            <DialogTitle>{t('sidebar.newGroupTitle')}</DialogTitle>
           </DialogHeader>
           <Input
             autoFocus
@@ -486,13 +490,13 @@ export function Sidebar() {
                 handleCreate()
               }
             }}
-            placeholder="Grup adı"
+            placeholder={t('sidebar.groupNamePlaceholder')}
           />
           <DialogFooter>
             <Button variant="outline" onClick={() => setDialogOpen(false)}>
-              İptal
+              {t('common.cancel')}
             </Button>
-            <Button onClick={handleCreate}>Oluştur</Button>
+            <Button onClick={handleCreate}>{t('common.create')}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

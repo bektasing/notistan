@@ -4,6 +4,8 @@ import { CalendarDays, KeyRound, Mail, Settings, TriangleAlert } from 'lucide-re
 import { useAuthStore } from '@/store/useAuthStore'
 import { useUIStore } from '@/store/useUIStore'
 import { isSupabaseConfigured, supabase } from '@/lib/supabase'
+import { LANGUAGE_LABELS, type Language } from '@/lib/i18n'
+import { useTranslation } from '@/hooks/use-translation'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import {
@@ -14,6 +16,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import { Separator } from '@/components/ui/separator'
 import { ThemeToggle } from '@/components/layout/ThemeToggle'
 import { ExportDialog } from '@/components/layout/ExportDialog'
@@ -21,13 +30,10 @@ import { CloudSyncStatusIcon, SYNC_STATUS_META } from '@/components/layout/Cloud
 import { APP_VERSION } from '@/lib/version'
 import { cn } from '@/lib/utils'
 
-const memberSinceFormatter = new Intl.DateTimeFormat('tr-TR', {
-  day: '2-digit',
-  month: 'long',
-  year: 'numeric',
-})
+const LANGUAGES: Language[] = ['tr', 'en', 'es']
 
 export function SettingsDialog({ iconOnly = false }: { iconOnly?: boolean }) {
+  const { t, language } = useTranslation()
   const [open, setOpen] = useState(false)
   const session = useAuthStore((s) => s.session)
   const syncStatus = useAuthStore((s) => s.syncStatus)
@@ -35,6 +41,7 @@ export function SettingsDialog({ iconOnly = false }: { iconOnly?: boolean }) {
   const deleteAccount = useAuthStore((s) => s.deleteAccount)
   const updatePassword = useAuthStore((s) => s.updatePassword)
   const setAuthScreenOpen = useUIStore((s) => s.setAuthScreenOpen)
+  const setLanguage = useUIStore((s) => s.setLanguage)
 
   const [signingOut, setSigningOut] = useState(false)
 
@@ -50,6 +57,11 @@ export function SettingsDialog({ iconOnly = false }: { iconOnly?: boolean }) {
   const [passwordSuccess, setPasswordSuccess] = useState(false)
 
   const statusMeta = SYNC_STATUS_META[syncStatus]
+
+  const memberSinceFormatter = new Intl.DateTimeFormat(
+    language === 'tr' ? 'tr-TR' : language === 'es' ? 'es-ES' : 'en-US',
+    { day: '2-digit', month: 'long', year: 'numeric' },
+  )
 
   const handleSignIn = () => {
     setOpen(false)
@@ -67,9 +79,7 @@ export function SettingsDialog({ iconOnly = false }: { iconOnly?: boolean }) {
 
   const handleDeleteAccount = async () => {
     if (!session) return
-    const confirmed = window.confirm(
-      'Hesabınızı ve buluttaki tüm verilerinizi kalıcı olarak silmek istediğinizden emin misiniz? Bu işlem geri alınamaz.',
-    )
+    const confirmed = window.confirm(t('settings.deleteAccountConfirm'))
     if (!confirmed) return
 
     setDeleting(true)
@@ -78,7 +88,7 @@ export function SettingsDialog({ iconOnly = false }: { iconOnly?: boolean }) {
       await deleteAccount()
       setOpen(false)
     } catch (err) {
-      setDeleteError(err instanceof Error ? err.message : 'Hesap silinemedi')
+      setDeleteError(err instanceof Error ? err.message : t('settings.errorDeleteAccountFailed'))
     } finally {
       setDeleting(false)
     }
@@ -86,19 +96,19 @@ export function SettingsDialog({ iconOnly = false }: { iconOnly?: boolean }) {
 
   const handleChangePassword = async () => {
     if (!oldPassword) {
-      setPasswordError('Mevcut şifrenizi girin')
+      setPasswordError(t('settings.errorOldPasswordRequired'))
       return
     }
     if (newPassword.length < 6) {
-      setPasswordError('Yeni şifre en az 6 karakter olmalı')
+      setPasswordError(t('settings.errorPasswordTooShort'))
       return
     }
     if (newPassword !== confirmPassword) {
-      setPasswordError('Yeni şifreler eşleşmiyor')
+      setPasswordError(t('settings.errorPasswordMismatch'))
       return
     }
     if (!session?.user.email) {
-      setPasswordError('Oturum bulunamadı')
+      setPasswordError(t('settings.errorNoSession'))
       return
     }
     setChangingPassword(true)
@@ -111,7 +121,7 @@ export function SettingsDialog({ iconOnly = false }: { iconOnly?: boolean }) {
         password: oldPassword,
       })
       if (reauthError) {
-        setPasswordError('Mevcut şifre yanlış')
+        setPasswordError(t('settings.errorWrongOldPassword'))
         return
       }
       await updatePassword(newPassword)
@@ -121,7 +131,7 @@ export function SettingsDialog({ iconOnly = false }: { iconOnly?: boolean }) {
       setPasswordSuccess(true)
       setTimeout(() => setPasswordDialogOpen(false), 1200)
     } catch (err) {
-      setPasswordError(err instanceof Error ? err.message : 'Şifre güncellenemedi')
+      setPasswordError(err instanceof Error ? err.message : t('settings.errorPasswordUpdateFailed'))
     } finally {
       setChangingPassword(false)
     }
@@ -136,40 +146,65 @@ export function SettingsDialog({ iconOnly = false }: { iconOnly?: boolean }) {
       <Button
         variant="ghost"
         className={cn('w-full', iconOnly ? 'justify-center px-0' : 'justify-start')}
-        aria-label="Ayarlar"
-        title="Ayarlar"
+        aria-label={t('settings.title')}
+        title={t('settings.title')}
         onClick={() => setOpen(true)}
       >
         <Settings data-icon={iconOnly ? undefined : 'inline-start'} />
-        {!iconOnly && 'Ayarlar'}
+        {!iconOnly && t('settings.title')}
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Ayarlar</DialogTitle>
-            <DialogDescription>Görünüm ve hesap tercihleri</DialogDescription>
+            <DialogTitle>{t('settings.title')}</DialogTitle>
+            <DialogDescription>{t('settings.description')}</DialogDescription>
           </DialogHeader>
 
           <div className="flex flex-col gap-4">
             <div className="flex flex-col gap-1.5">
-              <span className="text-xs font-medium text-muted-foreground">Görünüm</span>
+              <span className="text-xs font-medium text-muted-foreground">
+                {t('settings.appearance')}
+              </span>
               <ThemeToggle />
             </div>
 
             <Separator />
             <div className="flex flex-col gap-1.5">
               <span className="text-xs font-medium text-muted-foreground">
-                Bulut Senkronizasyonu
+                {t('settings.language')}
+              </span>
+              <Select
+                value={language}
+                onValueChange={(value) => {
+                  if (value) setLanguage(value as Language)
+                }}
+              >
+                <SelectTrigger className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {LANGUAGES.map((lang) => (
+                    <SelectItem key={lang} value={lang}>
+                      {LANGUAGE_LABELS[lang]}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <Separator />
+            <div className="flex flex-col gap-1.5">
+              <span className="text-xs font-medium text-muted-foreground">
+                {t('settings.cloudSync')}
               </span>
               {!isSupabaseConfigured && (
                 <p className="rounded-md border border-border bg-muted/40 p-3 text-xs text-muted-foreground">
-                  Bulut senkronizasyonu yapılandırılmadı. VITE_SUPABASE_URL ve
-                  VITE_SUPABASE_ANON_KEY ortam değişkenlerini ayarlayın.
+                  {t('settings.cloudNotConfigured')}
                 </p>
               )}
               {isSupabaseConfigured && !session && (
                 <Button variant="outline" onClick={handleSignIn}>
-                  Giriş Yap / Kayıt Ol
+                  {t('settings.signInSignUp')}
                 </Button>
               )}
               {isSupabaseConfigured && session && (
@@ -179,12 +214,12 @@ export function SettingsDialog({ iconOnly = false }: { iconOnly?: boolean }) {
                     <div className="flex min-w-0 flex-1 flex-col">
                       <span className="truncate text-sm font-medium">{session.user.email}</span>
                       <span className={cn('text-[11px]', statusMeta.className)}>
-                        {statusMeta.label}
+                        {t(statusMeta.labelKey)}
                       </span>
                     </div>
                   </div>
                   <Button variant="outline" disabled={signingOut} onClick={() => void handleSignOut()}>
-                    {signingOut ? 'Çıkış yapılıyor...' : 'Çıkış Yap'}
+                    {signingOut ? t('settings.signingOut') : t('settings.signOut')}
                   </Button>
                 </div>
               )}
@@ -192,7 +227,7 @@ export function SettingsDialog({ iconOnly = false }: { iconOnly?: boolean }) {
 
             <Separator />
             <div className="flex flex-col gap-1.5">
-              <span className="text-xs font-medium text-muted-foreground">Veri</span>
+              <span className="text-xs font-medium text-muted-foreground">{t('settings.data')}</span>
               <ExportDialog />
             </div>
 
@@ -201,13 +236,15 @@ export function SettingsDialog({ iconOnly = false }: { iconOnly?: boolean }) {
                 <Separator />
                 <div className="flex flex-col gap-1.5">
                   <span className="text-xs font-medium text-muted-foreground">
-                    Hesap Bilgileri
+                    {t('settings.accountInfo')}
                   </span>
                   <div className="flex flex-col gap-2.5 rounded-lg border border-border bg-muted/40 p-3">
                     <div className="flex items-center gap-2.5">
                       <Mail className="size-4 shrink-0 text-muted-foreground" />
                       <div className="flex min-w-0 flex-1 flex-col">
-                        <span className="text-[11px] text-muted-foreground">E-posta</span>
+                        <span className="text-[11px] text-muted-foreground">
+                          {t('settings.email')}
+                        </span>
                         <span className="truncate text-sm font-medium">{session.user.email}</span>
                       </div>
                     </div>
@@ -215,7 +252,9 @@ export function SettingsDialog({ iconOnly = false }: { iconOnly?: boolean }) {
                       <div className="flex items-center gap-2.5">
                         <CalendarDays className="size-4 shrink-0 text-muted-foreground" />
                         <div className="flex min-w-0 flex-1 flex-col">
-                          <span className="text-[11px] text-muted-foreground">Üyelik Tarihi</span>
+                          <span className="text-[11px] text-muted-foreground">
+                            {t('settings.memberSince')}
+                          </span>
                           <span className="text-sm font-medium">{memberSince}</span>
                         </div>
                       </div>
@@ -226,18 +265,18 @@ export function SettingsDialog({ iconOnly = false }: { iconOnly?: boolean }) {
                 <Separator />
                 <div className="flex flex-col gap-2">
                   <span className="text-xs font-medium text-muted-foreground">
-                    Şifreyi Değiştir
+                    {t('settings.changePassword')}
                   </span>
                   <Button variant="outline" onClick={() => setPasswordDialogOpen(true)}>
                     <KeyRound data-icon="inline-start" />
-                    Şifreyi Değiştir
+                    {t('settings.changePassword')}
                   </Button>
                 </div>
 
                 <Separator />
                 <div className="flex flex-col gap-2">
                   <span className="text-xs font-medium text-muted-foreground">
-                    Tehlikeli Bölge
+                    {t('settings.dangerZone')}
                   </span>
                   <Button
                     variant="destructive"
@@ -245,20 +284,20 @@ export function SettingsDialog({ iconOnly = false }: { iconOnly?: boolean }) {
                     onClick={() => void handleDeleteAccount()}
                   >
                     <TriangleAlert data-icon="inline-start" />
-                    {deleting ? 'Siliniyor...' : 'Hesabımı Sil'}
+                    {deleting ? t('settings.deleting') : t('settings.deleteAccount')}
                   </Button>
                   {deleteError && (
                     <p className="text-xs text-destructive">{deleteError}</p>
                   )}
-                  <p className="text-xs text-muted-foreground">
-                    Hesabınız ve buluttaki tüm verileriniz kalıcı olarak silinir.
-                  </p>
+                  <p className="text-xs text-muted-foreground">{t('settings.deleteAccountNote')}</p>
                 </div>
               </>
             )}
 
             <Separator />
-            <p className="text-xs text-muted-foreground">Notistan sürüm {APP_VERSION}</p>
+            <p className="text-xs text-muted-foreground">
+              {t('settings.versionLabel', { version: APP_VERSION })}
+            </p>
           </div>
         </DialogContent>
       </Dialog>
@@ -278,15 +317,13 @@ export function SettingsDialog({ iconOnly = false }: { iconOnly?: boolean }) {
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Şifreyi Değiştir</DialogTitle>
-            <DialogDescription>
-              Devam etmek için mevcut şifrenizi ve yeni şifrenizi girin.
-            </DialogDescription>
+            <DialogTitle>{t('settings.passwordDialogTitle')}</DialogTitle>
+            <DialogDescription>{t('settings.passwordDialogDescription')}</DialogDescription>
           </DialogHeader>
 
           <div className="flex flex-col gap-3">
             <div className="flex flex-col gap-1.5">
-              <span className="text-xs text-muted-foreground">Eski Şifre</span>
+              <span className="text-xs text-muted-foreground">{t('settings.oldPasswordLabel')}</span>
               <Input
                 type="password"
                 value={oldPassword}
@@ -295,11 +332,11 @@ export function SettingsDialog({ iconOnly = false }: { iconOnly?: boolean }) {
                   setPasswordError(null)
                   setPasswordSuccess(false)
                 }}
-                placeholder="Mevcut şifreniz"
+                placeholder={t('settings.oldPasswordPlaceholder')}
               />
             </div>
             <div className="flex flex-col gap-1.5">
-              <span className="text-xs text-muted-foreground">Yeni Şifre</span>
+              <span className="text-xs text-muted-foreground">{t('settings.newPasswordLabel')}</span>
               <Input
                 type="password"
                 value={newPassword}
@@ -308,11 +345,13 @@ export function SettingsDialog({ iconOnly = false }: { iconOnly?: boolean }) {
                   setPasswordError(null)
                   setPasswordSuccess(false)
                 }}
-                placeholder="En az 6 karakter"
+                placeholder={t('settings.newPasswordPlaceholder')}
               />
             </div>
             <div className="flex flex-col gap-1.5">
-              <span className="text-xs text-muted-foreground">Yeni Şifre (Tekrar)</span>
+              <span className="text-xs text-muted-foreground">
+                {t('settings.confirmPasswordLabel')}
+              </span>
               <Input
                 type="password"
                 value={confirmPassword}
@@ -321,23 +360,23 @@ export function SettingsDialog({ iconOnly = false }: { iconOnly?: boolean }) {
                   setPasswordError(null)
                   setPasswordSuccess(false)
                 }}
-                placeholder="Yeni şifrenizi tekrar girin"
+                placeholder={t('settings.confirmPasswordPlaceholder')}
               />
             </div>
             {passwordError && <p className="text-xs text-destructive">{passwordError}</p>}
             {passwordSuccess && (
               <p className="text-xs text-green-600 dark:text-green-400">
-                Şifreniz başarıyla güncellendi.
+                {t('settings.passwordUpdatedSuccess')}
               </p>
             )}
           </div>
 
           <DialogFooter>
             <Button variant="outline" onClick={() => setPasswordDialogOpen(false)}>
-              İptal
+              {t('common.cancel')}
             </Button>
             <Button disabled={changingPassword} onClick={() => void handleChangePassword()}>
-              {changingPassword ? 'Güncelleniyor...' : 'Şifreyi Güncelle'}
+              {changingPassword ? t('settings.passwordUpdating') : t('settings.passwordUpdateButton')}
             </Button>
           </DialogFooter>
         </DialogContent>

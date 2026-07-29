@@ -5,6 +5,7 @@ import type { Todo, TodoActions } from '@/types'
 import { useAuthStore } from '@/store/useAuthStore'
 import { uploadImage } from '@/lib/image-upload'
 import { useDebouncedCallback } from '@/hooks/use-debounced-callback'
+import { useTranslation } from '@/hooks/use-translation'
 import {
   Sheet,
   SheetContent,
@@ -26,6 +27,7 @@ interface TodoDetailSheetProps {
 }
 
 export function TodoDetailSheet({ todo, onClose, actions }: TodoDetailSheetProps) {
+  const { t } = useTranslation()
   const session = useAuthStore((s) => s.session)
 
   const [subtaskText, setSubtaskText] = useState('')
@@ -59,7 +61,7 @@ export function TodoDetailSheet({ todo, onClose, actions }: TodoDetailSheetProps
 
   const handleCoverButtonClick = () => {
     if (!session) {
-      setCoverError('Kapak fotoğrafı için önce bulut hesabınıza giriş yapın')
+      setCoverError(t('todoDetail.errorSignInForCover'))
       return
     }
     coverInputRef.current?.click()
@@ -76,7 +78,7 @@ export function TodoDetailSheet({ todo, onClose, actions }: TodoDetailSheetProps
       const url = await uploadImage(file, session.user.id)
       actions.setTodoCoverImage(todo.id, url)
     } catch (err) {
-      setCoverError(err instanceof Error ? err.message : 'Görsel yüklenemedi')
+      setCoverError(err instanceof Error ? err.message : t('editor.errorImageUploadFailed'))
     } finally {
       setUploadingCover(false)
     }
@@ -95,13 +97,13 @@ export function TodoDetailSheet({ todo, onClose, actions }: TodoDetailSheetProps
             <SheetHeader>
               <SheetTitle className="text-left">{todo.text}</SheetTitle>
               <SheetDescription className="text-left">
-                Görev detayları ve alt görevler
+                {t('todoDetail.description')}
               </SheetDescription>
             </SheetHeader>
 
             <div className="flex flex-col gap-4 px-4">
               <div className="flex flex-col gap-2">
-                <h4 className="text-sm font-medium">Kapak Fotoğrafı</h4>
+                <h4 className="text-sm font-medium">{t('todoDetail.coverPhoto')}</h4>
                 {todo.coverImage ? (
                   <div className="group relative overflow-hidden rounded-lg border border-border">
                     <img
@@ -111,7 +113,7 @@ export function TodoDetailSheet({ todo, onClose, actions }: TodoDetailSheetProps
                     />
                     <button
                       type="button"
-                      aria-label="Kapak fotoğrafını kaldır"
+                      aria-label={t('todoDetail.removeCoverAria')}
                       onClick={() => actions.setTodoCoverImage(todo.id, null)}
                       className="absolute top-1.5 right-1.5 rounded-md bg-background/80 p-1 opacity-0 hover:bg-destructive/10 hover:text-destructive group-hover:opacity-100"
                     >
@@ -131,7 +133,7 @@ export function TodoDetailSheet({ todo, onClose, actions }: TodoDetailSheetProps
                     ) : (
                       <ImagePlus />
                     )}
-                    Kapak Fotoğrafı Ekle
+                    {t('todoDetail.addCoverPhoto')}
                   </Button>
                 )}
                 <input
@@ -148,13 +150,16 @@ export function TodoDetailSheet({ todo, onClose, actions }: TodoDetailSheetProps
                 <div className="flex flex-col gap-1.5">
                   <Progress value={progress} className="h-1.5" />
                   <span className="text-xs text-muted-foreground">
-                    {completedCount}/{subtasks.length} alt görev tamamlandı
+                    {t('todoDetail.subtasksCompleted', {
+                      completed: completedCount,
+                      total: subtasks.length,
+                    })}
                   </span>
                 </div>
               )}
 
               <div className="flex flex-col gap-2">
-                <h4 className="text-sm font-medium">Alt Görevler</h4>
+                <h4 className="text-sm font-medium">{t('todoDetail.subtasksHeading')}</h4>
                 <div className="flex flex-col gap-1">
                   {subtasks.map((subtask) => (
                     <div
@@ -176,7 +181,7 @@ export function TodoDetailSheet({ todo, onClose, actions }: TodoDetailSheetProps
                       </span>
                       <button
                         type="button"
-                        aria-label="Alt görevi sil"
+                        aria-label={t('todoDetail.deleteSubtaskAria')}
                         onClick={() => actions.deleteSubtask(todo.id, subtask.id)}
                         className="rounded-md p-1 opacity-0 hover:bg-destructive/10 hover:text-destructive group-hover:opacity-100"
                       >
@@ -186,7 +191,7 @@ export function TodoDetailSheet({ todo, onClose, actions }: TodoDetailSheetProps
                   ))}
                   {subtasks.length === 0 && (
                     <p className="text-xs text-muted-foreground">
-                      Henüz alt görev yok
+                      {t('todoDetail.noSubtasks')}
                     </p>
                   )}
                 </div>
@@ -200,13 +205,13 @@ export function TodoDetailSheet({ todo, onClose, actions }: TodoDetailSheetProps
                         handleAddSubtask()
                       }
                     }}
-                    placeholder="Alt görev ekle..."
+                    placeholder={t('todoDetail.addSubtaskPlaceholder')}
                     className="h-8 text-xs"
                   />
                   <Button
                     variant="secondary"
                     size="icon-sm"
-                    aria-label="Alt görev ekle"
+                    aria-label={t('todoDetail.addSubtaskAria')}
                     onClick={handleAddSubtask}
                   >
                     <Plus />
@@ -215,11 +220,11 @@ export function TodoDetailSheet({ todo, onClose, actions }: TodoDetailSheetProps
               </div>
 
               <div className="flex flex-1 flex-col gap-2">
-                <h4 className="text-sm font-medium">Notlar (Markdown)</h4>
+                <h4 className="text-sm font-medium">{t('todoDetail.notesHeading')}</h4>
                 <Textarea
                   value={details}
                   onChange={(e) => handleDetailsChange(e.target.value)}
-                  placeholder="Kod parçacıkları, uzun notlar..."
+                  placeholder={t('todoDetail.notesPlaceholder')}
                   className="min-h-48 flex-1 font-mono text-xs"
                 />
               </div>

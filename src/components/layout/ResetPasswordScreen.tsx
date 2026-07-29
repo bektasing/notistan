@@ -2,10 +2,12 @@ import { useState } from 'react'
 import { KeyRound } from 'lucide-react'
 
 import { useAuthStore } from '@/store/useAuthStore'
+import { useTranslation } from '@/hooks/use-translation'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 
 export function ResetPasswordScreen() {
+  const { t } = useTranslation()
   const active = useAuthStore((s) => s.passwordRecoveryActive)
   const updatePassword = useAuthStore((s) => s.updatePassword)
   const clearPasswordRecovery = useAuthStore((s) => s.clearPasswordRecovery)
@@ -20,11 +22,11 @@ export function ResetPasswordScreen() {
 
   const handleSubmit = async () => {
     if (newPassword.length < 6) {
-      setError('Şifre en az 6 karakter olmalı')
+      setError(t('settings.errorPasswordTooShort'))
       return
     }
     if (newPassword !== confirmPassword) {
-      setError('Şifreler eşleşmiyor')
+      setError(t('settings.errorPasswordMismatch'))
       return
     }
     setSubmitting(true)
@@ -33,7 +35,7 @@ export function ResetPasswordScreen() {
       await updatePassword(newPassword)
       setSuccess(true)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Şifre güncellenemedi')
+      setError(err instanceof Error ? err.message : t('settings.errorPasswordUpdateFailed'))
     } finally {
       setSubmitting(false)
     }
@@ -46,17 +48,15 @@ export function ResetPasswordScreen() {
           <div className="flex size-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
             <KeyRound className="size-5" />
           </div>
-          <h1 className="text-lg font-semibold">Yeni Şifre Belirle</h1>
-          <p className="text-sm text-muted-foreground">
-            Sıfırlama bağlantısıyla giriş yaptınız. Devam etmek için yeni bir şifre belirleyin.
-          </p>
+          <h1 className="text-lg font-semibold">{t('resetPassword.title')}</h1>
+          <p className="text-sm text-muted-foreground">{t('resetPassword.subtitle')}</p>
         </div>
 
         {success ? (
           <div className="flex flex-col items-center gap-3 rounded-lg border border-border p-4 text-center text-sm text-muted-foreground">
-            <p>Şifreniz güncellendi.</p>
+            <p>{t('resetPassword.successMessage')}</p>
             <Button size="sm" onClick={clearPasswordRecovery}>
-              Notistan'a Devam Et
+              {t('resetPassword.continueButton')}
             </Button>
           </div>
         ) : (
@@ -69,7 +69,7 @@ export function ResetPasswordScreen() {
           >
             <div className="flex flex-col gap-1.5">
               <label htmlFor="reset-password" className="text-xs font-medium text-muted-foreground">
-                Yeni Şifre
+                {t('settings.newPasswordLabel')}
               </label>
               <Input
                 id="reset-password"
@@ -80,7 +80,7 @@ export function ResetPasswordScreen() {
                   setNewPassword(e.target.value)
                   setError(null)
                 }}
-                placeholder="En az 6 karakter"
+                placeholder={t('settings.newPasswordPlaceholder')}
               />
             </div>
             <div className="flex flex-col gap-1.5">
@@ -88,7 +88,7 @@ export function ResetPasswordScreen() {
                 htmlFor="reset-password-confirm"
                 className="text-xs font-medium text-muted-foreground"
               >
-                Yeni Şifre (Tekrar)
+                {t('settings.confirmPasswordLabel')}
               </label>
               <Input
                 id="reset-password-confirm"
@@ -98,14 +98,14 @@ export function ResetPasswordScreen() {
                   setConfirmPassword(e.target.value)
                   setError(null)
                 }}
-                placeholder="Yeni şifrenizi tekrar girin"
+                placeholder={t('settings.confirmPasswordPlaceholder')}
               />
             </div>
 
             {error && <p className="text-xs text-destructive">{error}</p>}
 
             <Button type="submit" disabled={submitting} className="mt-1">
-              {submitting ? 'Lütfen bekleyin...' : 'Şifreyi Güncelle'}
+              {submitting ? t('auth.submitting') : t('settings.passwordUpdateButton')}
             </Button>
           </form>
         )}

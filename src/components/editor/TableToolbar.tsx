@@ -1,5 +1,6 @@
 import { Columns3, Rows3, Trash2 } from 'lucide-react'
 
+import { useTranslation } from '@/hooks/use-translation'
 import { Button } from '@/components/ui/button'
 
 interface TableToolbarProps {
@@ -17,9 +18,11 @@ export function TableToolbar({
   onDeleteColumn,
   onDeleteTable,
 }: TableToolbarProps) {
+  const { t } = useTranslation()
+
   return (
     <div className="flex flex-wrap items-center gap-1 border-b border-border bg-muted/40 px-2 py-1.5 text-xs">
-      <span className="mr-1 text-muted-foreground">Tablo</span>
+      <span className="mr-1 text-muted-foreground">{t('table.label')}</span>
       <Button
         type="button"
         variant="ghost"
@@ -28,7 +31,7 @@ export function TableToolbar({
         onClick={onAddRow}
       >
         <Rows3 data-icon="inline-start" />
-        Satır Ekle
+        {t('table.addRow')}
       </Button>
       <Button
         type="button"
@@ -38,7 +41,7 @@ export function TableToolbar({
         onClick={onDeleteRow}
       >
         <Rows3 data-icon="inline-start" />
-        Satır Sil
+        {t('table.deleteRow')}
       </Button>
       <Button
         type="button"
@@ -48,7 +51,7 @@ export function TableToolbar({
         onClick={onAddColumn}
       >
         <Columns3 data-icon="inline-start" />
-        Sütun Ekle
+        {t('table.addColumn')}
       </Button>
       <Button
         type="button"
@@ -58,7 +61,7 @@ export function TableToolbar({
         onClick={onDeleteColumn}
       >
         <Columns3 data-icon="inline-start" />
-        Sütun Sil
+        {t('table.deleteColumn')}
       </Button>
       <Button
         type="button"
@@ -69,7 +72,7 @@ export function TableToolbar({
         onClick={onDeleteTable}
       >
         <Trash2 data-icon="inline-start" />
-        Tabloyu Sil
+        {t('table.deleteTable')}
       </Button>
     </div>
   )

@@ -1,6 +1,8 @@
 import imageCompression from 'browser-image-compression'
 
 import { supabase, isSupabaseConfigured, ASSETS_BUCKET } from '@/lib/supabase'
+import { translate } from '@/lib/i18n'
+import { useUIStore } from '@/store/useUIStore'
 
 export async function compressImage(file: File): Promise<File> {
   return imageCompression(file, {
@@ -13,7 +15,7 @@ export async function compressImage(file: File): Promise<File> {
 
 export async function uploadImage(file: File, userId: string): Promise<string> {
   if (!isSupabaseConfigured || !supabase) {
-    throw new Error('Görsel yüklemek için önce bulut hesabınıza giriş yapın')
+    throw new Error(translate(useUIStore.getState().language, 'editor.errorSignInForImage'))
   }
 
   const compressed = await compressImage(file)

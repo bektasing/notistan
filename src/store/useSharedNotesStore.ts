@@ -2,6 +2,8 @@ import { create } from 'zustand'
 import type { RealtimeChannel } from '@supabase/supabase-js'
 
 import { supabase } from '@/lib/supabase'
+import { translate } from '@/lib/i18n'
+import { useUIStore } from '@/store/useUIStore'
 import type { SharedNote, Todo, TodoStatus } from '@/types'
 import {
   MAX_COLLABORATORS,
@@ -18,6 +20,10 @@ import {
 
 const CONTENT_DEBOUNCE_MS = 600
 const TODOS_DEBOUNCE_MS = 500
+
+function t(key: string, vars?: Record<string, string | number>): string {
+  return translate(useUIStore.getState().language, key, vars)
+}
 
 interface SharedNotesState {
   notes: SharedNote[]
@@ -85,7 +91,7 @@ export const useSharedNotesStore = create<SharedNotesState>()((set, get) => {
           set({
             contentDirty: false,
             saving: get().todosDirty,
-            error: err instanceof Error ? err.message : 'Kaydedilemedi',
+            error: err instanceof Error ? err.message : t('sharedNotes.errorSaveContentFailed'),
           })
         })
     }, CONTENT_DEBOUNCE_MS)
@@ -107,7 +113,7 @@ export const useSharedNotesStore = create<SharedNotesState>()((set, get) => {
           set({
             todosDirty: false,
             saving: get().contentDirty,
-            error: err instanceof Error ? err.message : 'Görevler kaydedilemedi',
+            error: err instanceof Error ? err.message : t('sharedNotes.errorSaveTodosFailed'),
           })
         })
     }, TODOS_DEBOUNCE_MS)
@@ -140,7 +146,7 @@ export const useSharedNotesStore = create<SharedNotesState>()((set, get) => {
       } catch (err) {
         set({
           loading: false,
-          error: err instanceof Error ? err.message : 'Ortak notlar yüklenemedi',
+          error: err instanceof Error ? err.message : t('sharedNotes.errorLoadFailed'),
         })
       }
     },
@@ -215,14 +221,14 @@ export const useSharedNotesStore = create<SharedNotesState>()((set, get) => {
     renameActiveNote: async (title) => {
       const { activeNoteId } = get()
       if (!activeNoteId) return
-      const trimmed = title.trim() || 'Adsız Not'
+      const trimmed = title.trim() || t('sidebar.untitledSharedNote')
       set((state) => ({
         notes: state.notes.map((n) => (n.id === activeNoteId ? { ...n, title: trimmed } : n)),
       }))
       try {
         await renameSharedNote(activeNoteId, trimmed)
       } catch (err) {
-        set({ error: err instanceof Error ? err.message : 'Yeniden adlandırılamadı' })
+        set({ error: err instanceof Error ? err.message : t('sharedNotes.errorRenameFailed') })
       }
     },
 
@@ -232,7 +238,7 @@ export const useSharedNotesStore = create<SharedNotesState>()((set, get) => {
         set((state) => ({ notes: [note, ...state.notes] }))
         get().selectNote(note.id)
       } catch (err) {
-        set({ error: err instanceof Error ? err.message : 'Not oluşturulamadı' })
+        set({ error: err instanceof Error ? err.message : t('sharedNotes.errorCreateFailed') })
       }
     },
 
@@ -244,7 +250,7 @@ export const useSharedNotesStore = create<SharedNotesState>()((set, get) => {
       const trimmed = email.trim().toLowerCase()
       if (!trimmed || note.collaborators.includes(trimmed)) return
       if (note.collaborators.length >= MAX_COLLABORATORS) {
-        set({ error: `En fazla ${MAX_COLLABORATORS} kişi davet edebilirsiniz` })
+        set({ error: t('sharedNotes.errorMaxCollaborators', { max: MAX_COLLABORATORS }) })
         return
       }
       const next = [...note.collaborators, trimmed]
@@ -254,7 +260,7 @@ export const useSharedNotesStore = create<SharedNotesState>()((set, get) => {
           notes: state.notes.map((n) => (n.id === activeNoteId ? { ...n, collaborators: next } : n)),
         }))
       } catch (err) {
-        set({ error: err instanceof Error ? err.message : 'Davet gönderilemedi' })
+        set({ error: err instanceof Error ? err.message : t('sharedNotes.errorInviteFailed') })
       }
     },
 
@@ -270,7 +276,7 @@ export const useSharedNotesStore = create<SharedNotesState>()((set, get) => {
           notes: state.notes.map((n) => (n.id === activeNoteId ? { ...n, collaborators: next } : n)),
         }))
       } catch (err) {
-        set({ error: err instanceof Error ? err.message : 'Kaldırılamadı' })
+        set({ error: err instanceof Error ? err.message : t('sharedNotes.errorRemoveFailed') })
       }
     },
 
@@ -285,7 +291,7 @@ export const useSharedNotesStore = create<SharedNotesState>()((set, get) => {
           activeTodos: state.activeNoteId === id ? [] : state.activeTodos,
         }))
       } catch (err) {
-        set({ error: err instanceof Error ? err.message : 'Silinemedi' })
+        set({ error: err instanceof Error ? err.message : t('sharedNotes.errorDeleteFailed') })
       }
     },
 

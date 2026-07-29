@@ -4,6 +4,7 @@ import { FileText, ListTodo } from 'lucide-react'
 import type { Note, Todo } from '@/types'
 import { useStore } from '@/store/useStore'
 import { useUIStore } from '@/store/useUIStore'
+import { useTranslation } from '@/hooks/use-translation'
 import {
   Command,
   CommandDialog,
@@ -16,6 +17,7 @@ import {
 import { stripHtml } from '@/lib/utils'
 
 export function CommandPalette() {
+  const { t } = useTranslation()
   const [open, setOpen] = useState(false)
   const notes = useStore((s) => s.notes)
   const todos = useStore((s) => s.todos)
@@ -52,15 +54,15 @@ export function CommandPalette() {
     <CommandDialog
       open={open}
       onOpenChange={setOpen}
-      title="Notistan Arama"
-      description="Notlarda ve görevlerde ara"
+      title={t('palette.title')}
+      description={t('palette.description')}
     >
       <Command>
-        <CommandInput placeholder="Not veya görev ara..." />
+        <CommandInput placeholder={t('palette.placeholder')} />
         <CommandList>
-          <CommandEmpty>Sonuç bulunamadı.</CommandEmpty>
+          <CommandEmpty>{t('palette.noResults')}</CommandEmpty>
           {notes.length > 0 && (
-            <CommandGroup heading="Notlar">
+            <CommandGroup heading={t('common.notesTab')}>
               {notes.map((note) => {
                 const snippet = stripHtml(note.content)
                 return (
@@ -72,7 +74,7 @@ export function CommandPalette() {
                     <FileText />
                     <div className="flex flex-col overflow-hidden">
                       <span className="truncate">
-                        {note.title || 'Başlıksız not'}
+                        {note.title || t('sidebar.untitledNote')}
                       </span>
                       {snippet && (
                         <span className="truncate text-xs text-muted-foreground">
@@ -86,7 +88,7 @@ export function CommandPalette() {
             </CommandGroup>
           )}
           {todos.length > 0 && (
-            <CommandGroup heading="Görevler">
+            <CommandGroup heading={t('common.tasksTab')}>
               {todos.map((todo) => (
                 <CommandItem
                   key={todo.id}

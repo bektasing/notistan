@@ -14,6 +14,7 @@ import { arrayMove } from '@dnd-kit/sortable'
 
 import type { Todo, TodoActions, TodoStatus } from '@/types'
 import { useNow } from '@/hooks/use-now'
+import { useTranslation } from '@/hooks/use-translation'
 import { KanbanColumn } from '@/components/todo/KanbanColumn'
 import { KanbanCardVisual } from '@/components/todo/KanbanCard'
 
@@ -24,10 +25,10 @@ interface KanbanBoardProps {
   onOpenDetail: (id: string) => void
 }
 
-const COLUMNS: { status: TodoStatus; title: string; borderClass: string }[] = [
-  { status: 'todo', title: 'Görevler', borderClass: 'border-red-500/30' },
-  { status: 'in-progress', title: 'Devam Edenler', borderClass: 'border-yellow-500/30' },
-  { status: 'done', title: 'Tamamlananlar', borderClass: 'border-green-500/30' },
+const COLUMNS: { status: TodoStatus; titleKey: string; borderClass: string }[] = [
+  { status: 'todo', titleKey: 'kanban.columnTodo', borderClass: 'border-red-500/30' },
+  { status: 'in-progress', titleKey: 'kanban.columnInProgress', borderClass: 'border-yellow-500/30' },
+  { status: 'done', titleKey: 'kanban.columnDone', borderClass: 'border-green-500/30' },
 ]
 
 const STATUS_VALUES: readonly string[] = COLUMNS.map((column) => column.status)
@@ -38,6 +39,7 @@ function isColumnId(id: string): id is TodoStatus {
 
 export function KanbanBoard({ todos, actions, activeItemId, onOpenDetail }: KanbanBoardProps) {
   const now = useNow()
+  const { t } = useTranslation()
 
   const [activeId, setActiveId] = useState<string | null>(null)
 
@@ -103,7 +105,7 @@ export function KanbanBoard({ todos, actions, activeItemId, onOpenDetail }: Kanb
           <KanbanColumn
             key={column.status}
             status={column.status}
-            title={column.title}
+            title={t(column.titleKey)}
             borderClass={column.borderClass}
             todos={todos.filter((todo) => todo.status === column.status)}
             now={now}

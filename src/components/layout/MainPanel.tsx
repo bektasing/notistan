@@ -8,8 +8,10 @@ import { NotesSection } from '@/components/editor/NotesSection'
 import { TodoModule } from '@/components/todo/TodoModule'
 import { FilteredView } from '@/components/layout/FilteredView'
 import { SharedNoteEditor } from '@/components/layout/SharedNoteEditor'
+import { useTranslation } from '@/hooks/use-translation'
 
 export function MainPanel() {
+  const { t } = useTranslation()
   const activeGroupId = useStore((s) => s.activeGroupId)
   const groups = useStore((s) => s.groups)
   const group = groups.find((g) => g.id === activeGroupId)
@@ -41,13 +43,13 @@ export function MainPanel() {
     return (
       <div className="flex flex-1 flex-col items-center justify-center gap-2 text-muted-foreground">
         <NotebookText className="size-8" />
-        <p className="text-sm">Başlamak için soldan bir grup seçin</p>
+        <p className="text-sm">{t('mainPanel.selectGroup')}</p>
       </div>
     )
   }
 
   return (
-    <div className="flex flex-1 flex-col overflow-hidden">
+    <div className="flex min-h-0 flex-1 flex-col overflow-hidden animate-in fade-in duration-150">
       <div className="flex items-center justify-between px-4 py-3">
         <h1 className="line-clamp-1 text-sm font-semibold">{group.name}</h1>
         <div className="flex items-center gap-1 rounded-lg bg-muted p-0.5">
@@ -56,36 +58,40 @@ export function MainPanel() {
             size="sm"
             onClick={() => setActiveView('notes')}
           >
-            Notlar
+            {t('common.notesTab')}
           </Button>
           <Button
             variant={activeView === 'todos' ? 'default' : 'ghost'}
             size="sm"
             onClick={() => setActiveView('todos')}
           >
-            Görevler
+            {t('common.tasksTab')}
           </Button>
         </div>
       </div>
       <Separator />
       {activeView === 'notes' ? (
-        <NotesSection groupId={group.id} />
+        <div key="notes" className="flex min-h-0 flex-1 animate-in fade-in duration-150">
+          <NotesSection groupId={group.id} />
+        </div>
       ) : (
-        <TodoModule
-          todos={todos.filter((todo) => todo.groupId === group.id)}
-          activeItemId={activeItemId}
-          actions={{
-            addTodo: (text) => addTodo(group.id, text),
-            deleteTodo,
-            moveTodoStatus,
-            reorderTodos: (status, orderedIds) => reorderTodos(group.id, status, orderedIds),
-            addSubtask,
-            toggleSubtask,
-            deleteSubtask,
-            updateTodoDetails,
-            setTodoCoverImage,
-          }}
-        />
+        <div key="todos" className="flex min-h-0 flex-1 animate-in fade-in duration-150">
+          <TodoModule
+            todos={todos.filter((todo) => todo.groupId === group.id)}
+            activeItemId={activeItemId}
+            actions={{
+              addTodo: (text) => addTodo(group.id, text),
+              deleteTodo,
+              moveTodoStatus,
+              reorderTodos: (status, orderedIds) => reorderTodos(group.id, status, orderedIds),
+              addSubtask,
+              toggleSubtask,
+              deleteSubtask,
+              updateTodoDetails,
+              setTodoCoverImage,
+            }}
+          />
+        </div>
       )}
     </div>
   )

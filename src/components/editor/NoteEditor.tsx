@@ -1,11 +1,29 @@
-import { useEffect, useRef, useState } from 'react'
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ClipboardEvent as ReactClipboardEvent,
+  type MouseEvent as ReactMouseEvent,
+} from 'react'
 import { NotebookPen } from 'lucide-react'
 
 import { useAuthStore } from '@/store/useAuthStore'
 import { uploadImage } from '@/lib/image-upload'
 import { useDebouncedCallback } from '@/hooks/use-debounced-callback'
+import { useTranslation } from '@/hooks/use-translation'
+import { cn } from '@/lib/utils'
+import { Button } from '@/components/ui/button'
+import { Textarea } from '@/components/ui/textarea'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Separator } from '@/components/ui/separator'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import { EditorToolbar } from '@/components/editor/EditorToolbar'
 import { ImageDropDialog } from '@/components/editor/ImageDropDialog'
 import { TableToolbar } from '@/components/editor/TableToolbar'
@@ -18,6 +36,18 @@ import {
   deleteTable,
   getSelectedCell,
 } from '@/components/editor/table-utils'
+import {
+  createClipboardBoxHtml,
+  dissolveClipboardBox,
+  getClipboardBoxText,
+  setClipboardBoxText,
+  shouldBoxPastedText,
+} from '@/components/editor/clipboard-box'
+import {
+  createSpeechRecognition,
+  isSpeechRecognitionSupported,
+  type SpeechRecognitionLike,
+} from '@/lib/speech-recognition'
 
 export interface NoteEditorNote {
   id: string
@@ -39,7 +69,14 @@ interface NoteEditorProps {
   actions: NoteEditorActions
 }
 
+const CONTENT_PLACEHOLDER_CLASS: Record<string, string> = {
+  tr: "empty:before:content-['Yazmaya_başlayın...']",
+  en: "empty:before:content-['Start_typing...']",
+  es: "empty:before:content-['Empieza_a_escribir...']",
+}
+
 export function NoteEditor({ note, actions }: NoteEditorProps) {
+  const { t, language } = useTranslation()
   const session = useAuthStore((s) => s.session)
   const contentRef = useRef<HTMLDivElement>(null)
   const titleInputRef = useRef<HTMLInputElement>(null)
@@ -48,6 +85,12 @@ export function NoteEditor({ note, actions }: NoteEditorProps) {
   const [imageDialogOpen, setImageDialogOpen] = useState(false)
   const [uploadingImage, setUploadingImage] = useState(false)
   const [imageError, setImageError] = useState<string | null>(null)
+  const [expandDialogOpen, setExpandDialogOpen] = useState(false)
+  const [expandDraft, setExpandDraft] = useState('')
+  const editingBoxRef = useRef<HTMLElement | null>(null)
+  const [isListening, setIsListening] = useState(false)
+  const [dictationSupported] = useState(isSpeechRecognitionSupported)
+  const recognitionRef = useRef<SpeechRecognitionLike | null>(null)
 
   useEffect(() => {
     setTitle(note?.title ?? '')
@@ -55,8 +98,15 @@ export function NoteEditor({ note, actions }: NoteEditorProps) {
       contentRef.current.innerHTML = note?.content ?? ''
     }
     setInTable(false)
+    recognitionRef.current?.stop()
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only re-sync when switching notes, not on every keystroke
   }, [note?.id])
+
+  useEffect(() => {
+    return () => {
+      recognitionRef.current?.stop()
+    }
+  }, [])
 
   // Pick up changes that arrive from elsewhere (cloud pull, another collaborator)
   // while this note stays open — but never while the field is actively being edited.
@@ -116,9 +166,82 @@ export function NoteEditor({ note, actions }: NoteEditorProps) {
     handleContentInput()
   }
 
+  const handlePaste = (e: ReactClipboardEvent<HTMLDivElement>) => {
+    const text = e.clipboardData.getData('text/plain')
+    if (!shouldBoxPastedText(text)) return
+    e.preventDefault()
+    document.execCommand('insertHTML', false, createClipboardBoxHtml(text))
+    handleContentInput()
+  }
+
+  const handleContentMouseDown = (e: ReactMouseEvent<HTMLDivElement>) => {
+    if ((e.target as HTMLElement).closest('[data-action]')) {
+      e.preventDefault()
+    }
+  }
+
+  const handleContentClick = (e: ReactMouseEvent<HTMLDivElement>) => {
+    const actionEl = (e.target as HTMLElement).closest('[data-action]') as HTMLElement | null
+    if (!actionEl) return
+    const box = actionEl.closest('[data-clipboard-box]') as HTMLElement | null
+    if (!box) return
+    e.preventDefault()
+
+    if (actionEl.dataset.action === 'expand') {
+      editingBoxRef.current = box
+      setExpandDraft(getClipboardBoxText(box))
+      setExpandDialogOpen(true)
+    } else if (actionEl.dataset.action === 'embed') {
+      dissolveClipboardBox(box)
+      handleContentInput()
+    }
+  }
+
+  const handleSaveExpandedText = () => {
+    if (editingBoxRef.current) {
+      setClipboardBoxText(editingBoxRef.current, expandDraft)
+      handleContentInput()
+    }
+    setExpandDialogOpen(false)
+    editingBoxRef.current = null
+  }
+
+  const handleToggleDictation = () => {
+    if (isListening) {
+      recognitionRef.current?.stop()
+      return
+    }
+    const recognition = createSpeechRecognition()
+    if (!recognition) return
+
+    recognition.lang = 'tr-TR'
+    recognition.continuous = true
+    recognition.interimResults = false
+    recognition.onresult = (event) => {
+      let transcript = ''
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        const result = event.results[i]
+        if (result.isFinal) transcript += result[0].transcript
+      }
+      if (!transcript) return
+      contentRef.current?.focus()
+      document.execCommand('insertText', false, `${transcript} `)
+      handleContentInput()
+    }
+    recognition.onerror = () => setIsListening(false)
+    recognition.onend = () => {
+      setIsListening(false)
+      recognitionRef.current = null
+    }
+
+    recognitionRef.current = recognition
+    recognition.start()
+    setIsListening(true)
+  }
+
   const handleInsertImageClick = () => {
     if (!session) {
-      setImageError('Görsel eklemek için önce bulut hesabınıza giriş yapın')
+      setImageError(t('editor.errorSignInForImage'))
       return
     }
     setImageError(null)
@@ -141,7 +264,7 @@ export function NoteEditor({ note, actions }: NoteEditorProps) {
       handleContentInput()
       setImageDialogOpen(false)
     } catch (err) {
-      setImageError(err instanceof Error ? err.message : 'Görsel yüklenemedi')
+      setImageError(err instanceof Error ? err.message : t('editor.errorImageUploadFailed'))
     } finally {
       setUploadingImage(false)
     }
@@ -151,16 +274,19 @@ export function NoteEditor({ note, actions }: NoteEditorProps) {
     return (
       <div className="flex flex-1 flex-col items-center justify-center gap-2 text-muted-foreground">
         <NotebookPen className="size-8" />
-        <p className="text-sm">Bir not seçin ya da yeni not oluşturun</p>
+        <p className="text-sm">{t('editor.selectOrCreate')}</p>
       </div>
     )
   }
 
   return (
-    <div className="flex flex-1 flex-col overflow-hidden">
+    <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
       <EditorToolbar
         onInsertImageClick={handleInsertImageClick}
         uploadingImage={uploadingImage}
+        onToggleDictation={handleToggleDictation}
+        isListening={isListening}
+        dictationSupported={dictationSupported}
       />
       <ImageDropDialog
         open={imageDialogOpen}
@@ -187,13 +313,13 @@ export function NoteEditor({ note, actions }: NoteEditorProps) {
           }
         />
       )}
-      <ScrollArea className="flex-1">
+      <ScrollArea className="min-h-0 flex-1">
         <div className="mx-auto max-w-2xl px-8 py-6">
           <input
             ref={titleInputRef}
             value={title}
             onChange={(e) => handleTitleChange(e.target.value)}
-            placeholder="Başlıksız not"
+            placeholder={t('editor.titlePlaceholder')}
             className="mb-4 w-full bg-transparent text-2xl font-semibold text-foreground outline-none placeholder:text-muted-foreground"
           />
           {actions.addTag && actions.removeTag && (
@@ -208,12 +334,51 @@ export function NoteEditor({ note, actions }: NoteEditorProps) {
             contentEditable
             suppressContentEditableWarning
             onInput={handleContentInput}
+            onPaste={handlePaste}
+            onMouseDown={handleContentMouseDown}
+            onClick={handleContentClick}
             role="textbox"
             aria-multiline="true"
-            className="note-editor-content min-h-[300px] text-sm leading-[28px] text-foreground outline-none empty:before:text-muted-foreground empty:before:content-['Yazmaya_başlayın...'] [&_h2]:mt-3 [&_h2]:mb-1 [&_h2]:text-xl [&_h2]:font-semibold [&_ol]:list-decimal [&_ol]:pl-5 [&_ul]:list-disc [&_ul]:pl-5 [&_td]:min-w-16"
+            className={cn(
+              "note-editor-content min-h-[300px] text-sm leading-[28px] text-foreground outline-none empty:before:text-muted-foreground [&_h2]:mt-3 [&_h2]:mb-1 [&_h2]:text-xl [&_h2]:font-semibold [&_ol]:list-decimal [&_ol]:pl-5 [&_ul]:list-disc [&_ul]:pl-5 [&_td]:min-w-16",
+              CONTENT_PLACEHOLDER_CLASS[language],
+            )}
           />
         </div>
       </ScrollArea>
+
+      <Dialog
+        open={expandDialogOpen}
+        onOpenChange={(next) => {
+          setExpandDialogOpen(next)
+          if (!next) editingBoxRef.current = null
+        }}
+      >
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>{t('editor.expandDialogTitle')}</DialogTitle>
+            <DialogDescription>{t('editor.expandDialogDescription')}</DialogDescription>
+          </DialogHeader>
+          <Textarea
+            autoFocus
+            value={expandDraft}
+            onChange={(e) => setExpandDraft(e.target.value)}
+            className="min-h-[320px] font-mono text-xs"
+          />
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => {
+                setExpandDialogOpen(false)
+                editingBoxRef.current = null
+              }}
+            >
+              {t('common.cancel')}
+            </Button>
+            <Button onClick={handleSaveExpandedText}>{t('common.save')}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

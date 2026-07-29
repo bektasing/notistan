@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { persist, createJSONStorage } from 'zustand/middleware'
+import type { Language } from '@/lib/i18n'
 
 export type AppSection = 'groups' | 'shared-notes'
 
@@ -14,6 +15,8 @@ interface UIState {
   setAuthScreenOpen: (open: boolean) => void
   isSidebarCollapsed: boolean
   toggleSidebarCollapsed: () => void
+  language: Language
+  setLanguage: (language: Language) => void
 }
 
 export const useUIStore = create<UIState>()(
@@ -30,11 +33,16 @@ export const useUIStore = create<UIState>()(
       isSidebarCollapsed: false,
       toggleSidebarCollapsed: () =>
         set((state) => ({ isSidebarCollapsed: !state.isSidebarCollapsed })),
+      language: 'tr',
+      setLanguage: (language) => set({ language }),
     }),
     {
       name: 'notistan-ui-storage',
       storage: createJSONStorage(() => localStorage),
-      partialize: (state) => ({ isSidebarCollapsed: state.isSidebarCollapsed }),
+      partialize: (state) => ({
+        isSidebarCollapsed: state.isSidebarCollapsed,
+        language: state.language,
+      }),
     },
   ),
 )

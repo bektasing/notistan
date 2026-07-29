@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { X } from 'lucide-react'
 
+import { useTranslation } from '@/hooks/use-translation'
 import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
 
@@ -11,6 +12,7 @@ interface TagBarProps {
 }
 
 export function TagBar({ tags, onAddTag, onRemoveTag }: TagBarProps) {
+  const { t } = useTranslation()
   const [value, setValue] = useState('')
 
   const handleAdd = () => {
@@ -27,7 +29,7 @@ export function TagBar({ tags, onAddTag, onRemoveTag }: TagBarProps) {
           {tag}
           <button
             type="button"
-            aria-label={`${tag} etiketini kaldır`}
+            aria-label={t('tagBar.removeTagAria', { tag })}
             onClick={() => onRemoveTag(tag)}
             className="rounded-full p-0.5 hover:bg-foreground/10"
           >
@@ -44,7 +46,7 @@ export function TagBar({ tags, onAddTag, onRemoveTag }: TagBarProps) {
             handleAdd()
           }
         }}
-        placeholder="Etiket ekle..."
+        placeholder={t('tagBar.addTagPlaceholder')}
         className="h-6 w-28 text-xs"
       />
     </div>
