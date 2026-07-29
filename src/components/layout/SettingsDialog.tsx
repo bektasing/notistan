@@ -19,6 +19,7 @@ import {
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
   SelectTrigger,
   SelectValue,
@@ -154,25 +155,28 @@ export function SettingsDialog({ iconOnly = false }: { iconOnly?: boolean }) {
         {!iconOnly && t('settings.title')}
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-h-[85vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>{t('settings.title')}</DialogTitle>
-            <DialogDescription>{t('settings.description')}</DialogDescription>
+        <DialogContent className="max-h-[90vh] w-[calc(100%_-_1.5rem)] max-w-3xl gap-5 overflow-y-auto overscroll-contain rounded-3xl bg-background/95 p-4 shadow-2xl [scrollbar-width:none] sm:w-full sm:p-7 [&::-webkit-scrollbar]:hidden">
+          <DialogHeader className="gap-1.5 pr-8">
+            <DialogTitle className="text-xl tracking-tight sm:text-2xl">
+              {t('settings.title')}
+            </DialogTitle>
+            <DialogDescription className="leading-relaxed">
+              {t('settings.description')}
+            </DialogDescription>
           </DialogHeader>
 
           <div className="flex flex-col gap-4">
-            <div className="flex flex-col gap-1.5">
-              <span className="text-xs font-medium text-muted-foreground">
+            <section className="flex flex-col gap-3 rounded-2xl border bg-muted/40 p-4 sm:p-5">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                 {t('settings.appearance')}
-              </span>
+              </h3>
               <ThemeToggle />
-            </div>
+            </section>
 
-            <Separator />
-            <div className="flex flex-col gap-1.5">
-              <span className="text-xs font-medium text-muted-foreground">
+            <section className="flex flex-col gap-3 rounded-2xl border bg-muted/40 p-4 sm:p-5">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                 {t('settings.language')}
-              </span>
+              </h3>
               <Select
                 value={language}
                 onValueChange={(value) => {
@@ -180,124 +184,135 @@ export function SettingsDialog({ iconOnly = false }: { iconOnly?: boolean }) {
                 }}
               >
                 <SelectTrigger className="w-full">
-                  <SelectValue />
+                  <SelectValue>{() => LANGUAGE_LABELS[language]}</SelectValue>
                 </SelectTrigger>
                 <SelectContent>
-                  {LANGUAGES.map((lang) => (
-                    <SelectItem key={lang} value={lang}>
-                      {LANGUAGE_LABELS[lang]}
-                    </SelectItem>
-                  ))}
+                  <SelectGroup>
+                    {LANGUAGES.map((lang) => (
+                      <SelectItem key={lang} value={lang}>
+                        {LANGUAGE_LABELS[lang]}
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
                 </SelectContent>
               </Select>
-            </div>
+            </section>
 
-            <Separator />
-            <div className="flex flex-col gap-1.5">
-              <span className="text-xs font-medium text-muted-foreground">
+            <section className="flex flex-col gap-3 rounded-2xl border bg-muted/40 p-4 sm:p-5">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                 {t('settings.cloudSync')}
-              </span>
-              {!isSupabaseConfigured && (
-                <p className="rounded-md border border-border bg-muted/40 p-3 text-xs text-muted-foreground">
-                  {t('settings.cloudNotConfigured')}
-                </p>
-              )}
-              {isSupabaseConfigured && !session && (
-                <Button variant="outline" onClick={handleSignIn}>
-                  {t('settings.signInSignUp')}
-                </Button>
-              )}
-              {isSupabaseConfigured && session && (
-                <div className="flex flex-col gap-2.5 rounded-lg border border-border bg-muted/40 p-3">
-                  <div className="flex items-center gap-2.5">
-                    <CloudSyncStatusIcon status={syncStatus} />
-                    <div className="flex min-w-0 flex-1 flex-col">
-                      <span className="truncate text-sm font-medium">{session.user.email}</span>
-                      <span className={cn('text-[11px]', statusMeta.className)}>
-                        {t(statusMeta.labelKey)}
-                      </span>
-                    </div>
-                  </div>
-                  <Button variant="outline" disabled={signingOut} onClick={() => void handleSignOut()}>
-                    {signingOut ? t('settings.signingOut') : t('settings.signOut')}
+              </h3>
+              <div className="flex flex-col gap-3">
+                {!isSupabaseConfigured && (
+                  <p className="rounded-xl border bg-background p-3 text-sm leading-relaxed text-muted-foreground">
+                    {t('settings.cloudNotConfigured')}
+                  </p>
+                )}
+                {isSupabaseConfigured && !session && (
+                  <Button className="w-full sm:w-auto" variant="outline" onClick={handleSignIn}>
+                    {t('settings.signInSignUp')}
                   </Button>
-                </div>
-              )}
-            </div>
+                )}
+                {isSupabaseConfigured && session && (
+                  <div className="rounded-xl border bg-background p-4">
+                    <div className="flex items-center gap-3">
+                      <CloudSyncStatusIcon status={syncStatus} />
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-medium">{session.user.email}</p>
+                        <p className={cn('text-xs', statusMeta.className)}>
+                          {t(statusMeta.labelKey)}
+                        </p>
+                      </div>
+                    </div>
+                    <Button
+                      className="mt-4 w-full sm:w-auto"
+                      variant="outline"
+                      disabled={signingOut}
+                      onClick={() => void handleSignOut()}
+                    >
+                      {signingOut ? t('settings.signingOut') : t('settings.signOut')}
+                    </Button>
+                  </div>
+                )}
+              </div>
+            </section>
 
-            <Separator />
-            <div className="flex flex-col gap-1.5">
-              <span className="text-xs font-medium text-muted-foreground">{t('settings.data')}</span>
+            <section className="flex flex-col gap-3 rounded-2xl border bg-muted/40 p-4 sm:p-5">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                {t('settings.data')}
+              </h3>
               <ExportDialog />
-            </div>
+            </section>
 
             {session && (
               <>
-                <Separator />
-                <div className="flex flex-col gap-1.5">
-                  <span className="text-xs font-medium text-muted-foreground">
+                <section className="flex flex-col gap-3 rounded-2xl border bg-muted/40 p-4 sm:p-5">
+                  <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                     {t('settings.accountInfo')}
-                  </span>
-                  <div className="flex flex-col gap-2.5 rounded-lg border border-border bg-muted/40 p-3">
-                    <div className="flex items-center gap-2.5">
+                  </h3>
+                  <div className="flex flex-col gap-4 rounded-xl border bg-background p-4">
+                    <div className="flex items-center gap-3">
                       <Mail className="size-4 shrink-0 text-muted-foreground" />
-                      <div className="flex min-w-0 flex-1 flex-col">
-                        <span className="text-[11px] text-muted-foreground">
-                          {t('settings.email')}
-                        </span>
-                        <span className="truncate text-sm font-medium">{session.user.email}</span>
+                      <div className="min-w-0 flex-1">
+                        <p className="text-[11px] text-muted-foreground">{t('settings.email')}</p>
+                        <p className="truncate text-sm font-medium">{session.user.email}</p>
                       </div>
                     </div>
                     {memberSince && (
-                      <div className="flex items-center gap-2.5">
+                      <div className="flex items-center gap-3">
                         <CalendarDays className="size-4 shrink-0 text-muted-foreground" />
-                        <div className="flex min-w-0 flex-1 flex-col">
-                          <span className="text-[11px] text-muted-foreground">
-                            {t('settings.memberSince')}
-                          </span>
-                          <span className="text-sm font-medium">{memberSince}</span>
+                        <div className="min-w-0">
+                          <p className="text-[11px] text-muted-foreground">{t('settings.memberSince')}</p>
+                          <p className="text-sm font-medium">{memberSince}</p>
                         </div>
                       </div>
                     )}
                   </div>
-                </div>
+                </section>
 
-                <Separator />
-                <div className="flex flex-col gap-2">
-                  <span className="text-xs font-medium text-muted-foreground">
+                <section className="flex flex-col gap-3 rounded-2xl border bg-muted/40 p-4 sm:p-5">
+                  <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                     {t('settings.changePassword')}
-                  </span>
-                  <Button variant="outline" onClick={() => setPasswordDialogOpen(true)}>
+                  </h3>
+                  <Button
+                    className="w-full sm:w-fit"
+                    variant="outline"
+                    onClick={() => setPasswordDialogOpen(true)}
+                  >
                     <KeyRound data-icon="inline-start" />
                     {t('settings.changePassword')}
                   </Button>
-                </div>
+                </section>
 
-                <Separator />
-                <div className="flex flex-col gap-2">
-                  <span className="text-xs font-medium text-muted-foreground">
+                <section className="flex flex-col gap-3 rounded-2xl border border-destructive/30 bg-destructive/5 p-4 sm:p-5">
+                  <h3 className="text-xs font-semibold uppercase tracking-wider text-destructive">
                     {t('settings.dangerZone')}
-                  </span>
-                  <Button
-                    variant="destructive"
-                    disabled={deleting}
-                    onClick={() => void handleDeleteAccount()}
-                  >
-                    <TriangleAlert data-icon="inline-start" />
-                    {deleting ? t('settings.deleting') : t('settings.deleteAccount')}
-                  </Button>
-                  {deleteError && (
-                    <p className="text-xs text-destructive">{deleteError}</p>
-                  )}
-                  <p className="text-xs text-muted-foreground">{t('settings.deleteAccountNote')}</p>
-                </div>
+                  </h3>
+                  <div className="flex flex-col items-start gap-3">
+                    <Button
+                      className="w-full sm:w-auto"
+                      variant="destructive"
+                      disabled={deleting}
+                      onClick={() => void handleDeleteAccount()}
+                    >
+                      <TriangleAlert data-icon="inline-start" />
+                      {deleting ? t('settings.deleting') : t('settings.deleteAccount')}
+                    </Button>
+                    {deleteError && <p className="text-sm text-destructive">{deleteError}</p>}
+                    <p className="text-sm leading-relaxed text-muted-foreground">
+                      {t('settings.deleteAccountNote')}
+                    </p>
+                  </div>
+                </section>
               </>
             )}
 
-            <Separator />
-            <p className="text-xs text-muted-foreground">
-              {t('settings.versionLabel', { version: APP_VERSION })}
-            </p>
+            <div className="flex flex-col gap-4">
+              <Separator />
+              <p className="text-center text-xs text-muted-foreground">
+                {t('settings.versionLabel', { version: APP_VERSION })}
+              </p>
+            </div>
           </div>
         </DialogContent>
       </Dialog>

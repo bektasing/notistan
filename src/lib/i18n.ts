@@ -48,8 +48,8 @@ const tr: Dict = {
 
   // settings
   'settings.title': 'Ayarlar',
-  'settings.description': 'Görünüm ve hesap tercihleri',
-  'settings.appearance': 'Görünüm',
+  'settings.description': 'Temalar ve hesap tercihleri',
+  'settings.appearance': 'Temalar',
   'settings.language': 'Dil',
   'settings.cloudSync': 'Bulut Senkronizasyonu',
   'settings.cloudNotConfigured':
@@ -277,8 +277,8 @@ const en: Dict = {
   'mainPanel.selectGroup': 'Select a group on the left to get started',
 
   'settings.title': 'Settings',
-  'settings.description': 'Appearance and account preferences',
-  'settings.appearance': 'Appearance',
+  'settings.description': 'Themes and account preferences',
+  'settings.appearance': 'Themes',
   'settings.language': 'Language',
   'settings.cloudSync': 'Cloud Sync',
   'settings.cloudNotConfigured':
@@ -490,8 +490,8 @@ const es: Dict = {
   'mainPanel.selectGroup': 'Selecciona un grupo a la izquierda para empezar',
 
   'settings.title': 'Ajustes',
-  'settings.description': 'Preferencias de apariencia y cuenta',
-  'settings.appearance': 'Apariencia',
+  'settings.description': 'Temas y preferencias de cuenta',
+  'settings.appearance': 'Temas',
   'settings.language': 'Idioma',
   'settings.cloudSync': 'Sincronización en la nube',
   'settings.cloudNotConfigured':
