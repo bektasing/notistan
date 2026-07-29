@@ -2,13 +2,15 @@
 
 ## 1. Proje Vizyonu ve Temel Hedefler
 * **Proje Adı:** Notistan
+* **Güncel Sürüm:** v1.0 (`1.0.0`)
+* **Yayın Durumu:** İlk kararlı sürüm
 * **Konsept:** Notion'ın karmaşık veritabanı ve blok yapılarından arındırılmış; geleneksel klasörleme, hızlı not alma ve görev (todo) takibini birleştiren şık, minimalist bir kişisel arşiv ve üretkenlik uygulaması.
 * **Tasarım Dili:** Tailwind CSS + shadcn/ui estetiği. Asla slash (/) komutları olmayacak; klasik, sezgisel bir arayüz ve sabit araç çubuğu kullanılacak.
 * **Çoklu Platform Stratejisi:** Tek bir kod tabanı (single codebase) üzerinden hem masaüstüne (Windows/Mac) hem de mobil platformlara (Android) çıktı verilecek.
 
 ## 2. Teknoloji Yığını (Tech Stack)
-* **Frontend Çekirdeği:** React 18, Vite, TypeScript
-* **Stil ve Arayüz:** Tailwind CSS, shadcn/ui bileşenleri, Lucide React (Minimalist ikon kiti)
+* **Frontend Çekirdeği:** React 19, Vite 8, TypeScript 6
+* **Stil ve Arayüz:** Tailwind CSS 4, shadcn/ui bileşenleri, Lucide React (Minimalist ikon kiti)
 * **Durum (State) Yönetimi:** Zustand (Tarayıcı içi kalıcılık için `persist` middleware ve `localStorage` desteği, tamamen offline-first)
 * **Zengin Metin Editörü:** React Quill (veya sabit araç çubuklu sade bir TipTap implementasyonu)
 * **Masaüstü Paketleme (Windows & Mac):** Tauri (Hafif, Rust tabanlı yerel masaüstü sarmalayıcısı; `.exe` ve `.dmg` çıktıları için)
@@ -207,3 +209,36 @@ v0.7, üç sütunlu düzeni (Sidebar → Not Listesi → Editör) Notion tarzı 
 ### 10.4 Bug Fix: Ortak Notlarda Etiket Filtresi Açılmıyordu
 * `MainPanel.tsx`'te `activeSection === 'shared-notes'` kontrolü `activeTagFilter` kontrolünden önce geliyordu; bu yüzden Sidebar'daki "Filtreler" bölümünden bir etikete tıklandığında (`setActiveTagFilter`), `activeSection` hâlâ `'shared-notes'` olduğu için `FilteredView` hiç render edilmiyordu. İki kontrolün sırası değiştirildi — artık `activeTagFilter` her zaman önce kontrol ediliyor, filtre kapatılınca (`X` butonu) hangi bölümdeyseniz oraya (gruplar ya da ortak notlar) geri dönülüyor.
 
+## 11. İlk Kararlı Sürüm (v1.0)
+
+v1.0; landing page, uygulama çalışma alanı, mobil deneyim, gelişmiş paylaşımlı klasörler ve Supabase davet/yetki akışlarını tek bir kararlı sürüm altında birleştirir.
+
+### 11.1 Hibrit Web/Uygulama Mimarisi
+* React Router yapısında `/` tanıtım ve indirme sayfasını (`LandingPage.tsx`), `/app` ise asıl Notistan çalışma alanını açar.
+* Tauri veya Capacitor ortamında kök rota otomatik olarak `/app` adresine yönlendirilir; yerel paketlerde landing page gösterilmez.
+* Landing page; Türkçe, İngilizce ve İspanyolca dil seçimi, responsive indirme kartları, özellik alanları, geliştirici paneli ve footer içerir.
+
+### 11.2 Ayarlar, Tema ve Senkronizasyon
+* Ayarlar penceresi mobilde güvenli boşluklarla, masaüstünde geniş ve kaydırılabilir bir düzenle çalışır.
+* Dil seçenekleri bayrak ve tam adla gösterilir: `🇹🇷 Türkçe`, `🇬🇧 English`, `🇪🇸 Español`.
+* Otomatik Eşitleme tercihi `useUIStore` üzerinden kalıcı olarak saklanır. Ayar kapalıyken otomatik bulut gönderimleri durdurulur.
+* Tema seçenekleri ve tüm ayar metinleri TR/EN/ES çeviri altyapısıyla uyumludur.
+
+### 11.3 Paylaşımlı Klasörler ve Yetkiler
+* Paylaşımlı içerikler klasör/not hiyerarşisindedir; bir klasör birden fazla not ve bu notlara bağlı görevler barındırabilir.
+* Davet edilen kullanıcı klasöre doğrudan eklenmez. Daveti kabul ettikten sonra varsayılan olarak `member` rolüyle katılır.
+* `manager` rolündeki kullanıcılar davet gönderebilir, üyeleri yönetebilir ve üyelerin rollerini sonradan yükseltebilir.
+* Üye çıkarma, klasör silme ve klasörden ayrılma gibi riskli işlemler tarayıcı uyarısı yerine uygulama içi onay pencereleri kullanır.
+* Sahip dışındaki üyeler ve yöneticiler paylaşımlı klasörden kendi istekleriyle ayrılabilir. Sahiplik silinmeden bırakılamaz.
+* Güncel Supabase yetkileri, davet RPC'leri, Storage politikaları ve paylaşımlı klasör fonksiyonları sıfır kurulum için `supabase/schema_fresh.sql` içinde tutulur. v0.14 kurulumundan v1.0'a geçiş ek bir veritabanı değişikliği gerektirmez.
+
+### 11.4 Arama, Görseller ve Mobil Deneyim
+* Not araması kişisel notlar ile paylaşımlı klasörleri birlikte tarar; sonuç seçildiğinde ilgili not ve eşleşen satır doğrudan açılır.
+* Not görselleri sıkıştırılarak `notistan-assets` Supabase Storage bucket'ına yüklenir ve editörde imlecin bulunduğu konuma eklenir.
+* Sidebar mobilde drawer olarak açılıp kapanır; çalışma alanı not düzenleme için ekran genişliğini tam kullanır.
+* Landing page kartları, footer, geliştirici paneli, Ayarlar ve Görevler görünümü küçük ekranlarda tek sütunlu ve dokunmatik alanları en az 44 piksel olacak şekilde düzenlenmiştir.
+
+### 11.5 Sürüm Kaynakları
+* Kullanıcıya gösterilen sürüm `src/lib/version.ts` içinde `1.0` olarak tutulur.
+* Web paketi `package.json`/`package-lock.json`, Tauri paketi `src-tauri/Cargo.toml`/`tauri.conf.json` ve Android paketi `android/app/build.gradle` içinde `1.0.0` olarak eşitlenmiştir.
+* Android `versionCode`, mağaza güncelleme sırasını korumak için `4` değerine yükseltilmiştir.
