@@ -83,6 +83,7 @@ export function NoteEditor({ note, actions }: NoteEditorProps) {
   const contentRef = useRef<HTMLDivElement>(null)
   const titleInputRef = useRef<HTMLInputElement>(null)
   const editorBodyRef = useRef<HTMLDivElement>(null)
+  const imageInsertionRangeRef = useRef<Range | null>(null)
   const searchNavigationTarget = useUIStore(
     (state) => state.searchNavigationTarget,
   )
@@ -328,6 +329,22 @@ export function NoteEditor({ note, actions }: NoteEditorProps) {
       setImageError(t('editor.errorSignInForImage'))
       return
     }
+    const root = contentRef.current
+    const selection = window.getSelection()
+    const selectedRange =
+      root &&
+      selection?.rangeCount &&
+      root.contains(selection.getRangeAt(0).commonAncestorContainer)
+        ? selection.getRangeAt(0).cloneRange()
+        : null
+    if (root && !selectedRange) {
+      const endRange = document.createRange()
+      endRange.selectNodeContents(root)
+      endRange.collapse(false)
+      imageInsertionRangeRef.current = endRange
+    } else {
+      imageInsertionRangeRef.current = selectedRange
+    }
     setImageError(null)
     setImageDialogOpen(true)
   }
@@ -339,13 +356,38 @@ export function NoteEditor({ note, actions }: NoteEditorProps) {
     setUploadingImage(true)
     try {
       const url = await uploadImage(file, session.user.id)
-      document.execCommand(
-        'insertHTML',
-        false,
-        `<img src="${url}" alt="" class="max-w-full rounded-lg" />`,
-      )
-      contentRef.current?.focus()
+      const root = contentRef.current
+      if (!root) throw new Error(t('editor.errorImageInsertFailed'))
+
+      const range = imageInsertionRangeRef.current ?? document.createRange()
+      if (
+        !imageInsertionRangeRef.current ||
+        !root.contains(range.commonAncestorContainer)
+      ) {
+        range.selectNodeContents(root)
+        range.collapse(false)
+      }
+
+      const image = document.createElement('img')
+      image.src = url
+      image.alt = ''
+      image.className = 'my-3 max-w-full rounded-lg'
+
+      const nextLine = document.createElement('br')
+
+      range.deleteContents()
+      range.insertNode(image)
+      image.after(nextLine)
+      range.setStartAfter(nextLine)
+      range.collapse(true)
+
+      root.focus({ preventScroll: true })
+      const selection = window.getSelection()
+      selection?.removeAllRanges()
+      selection?.addRange(range)
       handleContentInput()
+      image.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      imageInsertionRangeRef.current = null
       setImageDialogOpen(false)
     } catch (err) {
       setImageError(err instanceof Error ? err.message : t('editor.errorImageUploadFailed'))
@@ -376,7 +418,10 @@ export function NoteEditor({ note, actions }: NoteEditorProps) {
         open={imageDialogOpen}
         onOpenChange={(next) => {
           setImageDialogOpen(next)
-          if (!next) setImageError(null)
+          if (!next) {
+            setImageError(null)
+            imageInsertionRangeRef.current = null
+          }
         }}
         onFileSelected={(file) => void handleImageFileSelected(file)}
         uploading={uploadingImage}

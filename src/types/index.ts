@@ -58,6 +58,15 @@ export interface SharedNote {
   updatedAt: string;
 }
 
+export interface SharedFolderInvitation {
+  id: string;
+  folderId: string;
+  folderTitle: string;
+  invitedEmail: string;
+  inviterEmail: string;
+  createdAt: string;
+}
+
 export interface TodoActions {
   addTodo: (text: string) => void;
   deleteTodo: (id: string) => void;

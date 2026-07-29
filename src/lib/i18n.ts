@@ -50,6 +50,7 @@ const tr: Dict = {
   'sidebar.filters': 'Filtreler',
   'sidebar.addGroup': 'Yeni Grup Ekle',
   'sidebar.version': 'Notistan v{version}',
+  'sidebar.invitations': '{count} bekleyen davet',
   'sidebar.newGroupTitle': 'Yeni Grup',
   'sidebar.groupNamePlaceholder': 'Grup adı',
 
@@ -212,6 +213,8 @@ const tr: Dict = {
   'editor.contentPlaceholder': 'Yazmaya başlayın...',
   'editor.errorSignInForImage': 'Görsel eklemek için önce bulut hesabınıza giriş yapın',
   'editor.errorImageUploadFailed': 'Görsel yüklenemedi',
+  'editor.errorImageInsertFailed': 'Görsel nota eklenemedi',
+  'editor.errorInvalidImage': 'Lütfen geçerli bir görsel dosyası seçin',
   'editor.expandDialogTitle': 'Yapıştırılan İçerik',
   'editor.expandDialogDescription': 'Metni rahatça okuyup düzenleyebilirsiniz.',
   'editor.voiceDialogTitle': 'Sesli Not',
@@ -299,22 +302,49 @@ const tr: Dict = {
   'sharedSettings.owner': 'Sahip',
   'sharedSettings.inviteBox': 'Davet kutusu',
   'sharedSettings.inviteDescription':
-    'E-posta adresiyle yeni bir üye ekleyin ve başlangıç rolünü seçin.',
+    'E-posta adresine davet gönderin. Erişim, davet kabul edildikten sonra açılır.',
   'sharedSettings.memberOnlyDescription':
     'Üyeler notu ve görevleri düzenleyebilir; davet ve rol yönetimi yalnızca yöneticilere açıktır.',
   'sharedSettings.emailPlaceholder': 'ornek@eposta.com',
   'sharedSettings.emailLabel': 'Davet edilecek e-posta',
   'sharedSettings.roleLabel': 'Üye rolü',
   'sharedSettings.invite': 'Davet et',
+  'sharedSettings.defaultMemberDescription':
+    'Davet kabul edildiğinde kullanıcı Üye olarak başlar. Yetkisini daha sonra Yönetici olarak yükseltebilirsiniz.',
+  'sharedSettings.pendingCount': '{count} bekliyor',
+  'sharedSettings.pendingInvitations': 'Kabul bekleyen davetler',
+  'sharedSettings.awaitingAcceptance': 'Kullanıcının kabul etmesi bekleniyor',
+  'sharedSettings.pending': 'Bekliyor',
+  'sharedSettings.cancelInvitation': '{email} davetini iptal et',
   'sharedSettings.memberLimit': 'Bu klasör en fazla {max} kişiyle paylaşılabilir.',
   'sharedSettings.members': 'Klasör üyeleri',
   'sharedSettings.removeMember': '{email} kullanıcısını kaldır',
+  'sharedSettings.removeMemberAction': 'Üyeyi çıkar',
+  'sharedSettings.removeMemberConfirmTitle': 'Üye klasörden çıkarılsın mı?',
+  'sharedSettings.removeMemberConfirmDescription':
+    '{email}, “{folder}” klasöründeki tüm not ve görevlere erişimini kaybedecek. Kullanıcıyı daha sonra yeniden davet edebilirsiniz.',
+  'sharedSettings.leaveFolder': 'Paylaşımlı klasörden ayrıl',
+  'sharedSettings.leaveFolderDescription':
+    'Ayrıldığınızda bu klasördeki notlara ve görevlere erişiminiz sona erer.',
+  'sharedSettings.leaveAction': 'Klasörden ayrıl',
+  'sharedSettings.leaveConfirmTitle': 'Bu klasörden ayrılmak istiyor musunuz?',
+  'sharedSettings.leaveConfirmDescription':
+    '“{folder}” klasörüne ve içindeki tüm notlara erişiminiz kaldırılacak. Yeniden katılmak için yeni bir davet gerekir.',
   'sharedSettings.deleteFolder': 'Paylaşımlı klasörü sil',
   'sharedSettings.deleteFolderDescription':
     'Klasör, içindeki not ve görevlerle birlikte kalıcı olarak silinir.',
   'sharedSettings.deleteConfirmTitle': 'Paylaşımlı klasör silinsin mi?',
   'sharedSettings.deleteConfirmDescription':
     'Bu klasördeki not, görevler ve tüm üye erişimleri kalıcı olarak kaldırılacak.',
+
+  // shared invitations
+  'invitations.title': 'Paylaşımlı klasör davetleri',
+  'invitations.description':
+    'Bir klasöre katılmadan önce daveti kabul edin veya reddedin.',
+  'invitations.invitedBy': '{email} sizi bu klasöre Üye olarak davet etti.',
+  'invitations.accept': 'Kabul et',
+  'invitations.decline': 'Reddet',
+  'invitations.empty': 'Bekleyen bir paylaşımlı klasör davetiniz yok.',
 
   // note search
   'search.open': 'Notlarda ara',
@@ -345,7 +375,11 @@ const tr: Dict = {
   'sharedNotes.errorCreateFailed': 'Not oluşturulamadı',
   'sharedNotes.errorMaxCollaborators': 'En fazla {max} kişi davet edebilirsiniz',
   'sharedNotes.errorInviteFailed': 'Davet gönderilemedi',
+  'sharedNotes.errorLoadInvitationsFailed': 'Davetler yüklenemedi',
+  'sharedNotes.errorRespondInvitationFailed': 'Davet yanıtlanamadı',
+  'sharedNotes.errorCancelInvitationFailed': 'Davet iptal edilemedi',
   'sharedNotes.errorRemoveFailed': 'Kaldırılamadı',
+  'sharedNotes.errorLeaveFailed': 'Paylaşımlı klasörden ayrılamadı',
   'sharedNotes.errorRoleFailed': 'Rol güncellenemedi',
   'sharedNotes.errorDeleteFailed': 'Silinemedi',
 }
@@ -390,6 +424,7 @@ const en: Dict = {
   'sidebar.filters': 'Filters',
   'sidebar.addGroup': 'Add New Group',
   'sidebar.version': 'Notistan v{version}',
+  'sidebar.invitations': '{count} pending invitation',
   'sidebar.newGroupTitle': 'New Group',
   'sidebar.groupNamePlaceholder': 'Group name',
 
@@ -542,6 +577,8 @@ const en: Dict = {
   'editor.contentPlaceholder': 'Start typing...',
   'editor.errorSignInForImage': 'Sign in to your cloud account first to add images',
   'editor.errorImageUploadFailed': "Couldn't upload image",
+  'editor.errorImageInsertFailed': "Couldn't insert the image into the note",
+  'editor.errorInvalidImage': 'Please choose a valid image file',
   'editor.expandDialogTitle': 'Pasted Content',
   'editor.expandDialogDescription': 'Comfortably read and edit the text.',
   'editor.voiceDialogTitle': 'Voice Note',
@@ -620,22 +657,48 @@ const en: Dict = {
   'sharedSettings.owner': 'Owner',
   'sharedSettings.inviteBox': 'Invitation box',
   'sharedSettings.inviteDescription':
-    'Add someone by email and choose their initial role.',
+    'Send an invitation by email. Access begins only after it is accepted.',
   'sharedSettings.memberOnlyDescription':
     'Members can edit notes and tasks; invitations and role management are available to managers only.',
   'sharedSettings.emailPlaceholder': 'name@example.com',
   'sharedSettings.emailLabel': 'Email to invite',
   'sharedSettings.roleLabel': 'Member role',
   'sharedSettings.invite': 'Invite',
+  'sharedSettings.defaultMemberDescription':
+    'After accepting, the user starts as a Member. You can promote them to Manager later.',
+  'sharedSettings.pendingCount': '{count} pending',
+  'sharedSettings.pendingInvitations': 'Invitations awaiting acceptance',
+  'sharedSettings.awaitingAcceptance': 'Waiting for the user to accept',
+  'sharedSettings.pending': 'Pending',
+  'sharedSettings.cancelInvitation': 'Cancel invitation for {email}',
   'sharedSettings.memberLimit': 'This folder can be shared with up to {max} people.',
   'sharedSettings.members': 'Folder members',
   'sharedSettings.removeMember': 'Remove {email}',
+  'sharedSettings.removeMemberAction': 'Remove member',
+  'sharedSettings.removeMemberConfirmTitle': 'Remove this member?',
+  'sharedSettings.removeMemberConfirmDescription':
+    '{email} will lose access to every note and task in “{folder}”. You can invite them again later.',
+  'sharedSettings.leaveFolder': 'Leave shared folder',
+  'sharedSettings.leaveFolderDescription':
+    'Leaving ends your access to the notes and tasks in this folder.',
+  'sharedSettings.leaveAction': 'Leave folder',
+  'sharedSettings.leaveConfirmTitle': 'Leave this folder?',
+  'sharedSettings.leaveConfirmDescription':
+    'You will lose access to “{folder}” and all of its notes. You will need a new invitation to join again.',
   'sharedSettings.deleteFolder': 'Delete shared folder',
   'sharedSettings.deleteFolderDescription':
     'The folder and all of its notes and tasks will be permanently deleted.',
   'sharedSettings.deleteConfirmTitle': 'Delete shared folder?',
   'sharedSettings.deleteConfirmDescription':
     'The note, tasks, and all member access in this folder will be permanently removed.',
+
+  'invitations.title': 'Shared folder invitations',
+  'invitations.description':
+    'Accept or decline an invitation before joining a folder.',
+  'invitations.invitedBy': '{email} invited you to this folder as a Member.',
+  'invitations.accept': 'Accept',
+  'invitations.decline': 'Decline',
+  'invitations.empty': 'You have no pending shared folder invitations.',
 
   'search.open': 'Search notes',
   'search.title': 'Search notes',
@@ -663,7 +726,11 @@ const en: Dict = {
   'sharedNotes.errorCreateFailed': "Couldn't create note",
   'sharedNotes.errorMaxCollaborators': 'You can invite up to {max} people',
   'sharedNotes.errorInviteFailed': "Couldn't send invite",
+  'sharedNotes.errorLoadInvitationsFailed': "Couldn't load invitations",
+  'sharedNotes.errorRespondInvitationFailed': "Couldn't respond to invitation",
+  'sharedNotes.errorCancelInvitationFailed': "Couldn't cancel invitation",
   'sharedNotes.errorRemoveFailed': "Couldn't remove",
+  'sharedNotes.errorLeaveFailed': "Couldn't leave the shared folder",
   'sharedNotes.errorRoleFailed': "Couldn't update role",
   'sharedNotes.errorDeleteFailed': "Couldn't delete",
 }
@@ -708,6 +775,7 @@ const es: Dict = {
   'sidebar.filters': 'Filtros',
   'sidebar.addGroup': 'Añadir Nuevo Grupo',
   'sidebar.version': 'Notistan v{version}',
+  'sidebar.invitations': '{count} invitación pendiente',
   'sidebar.newGroupTitle': 'Nuevo Grupo',
   'sidebar.groupNamePlaceholder': 'Nombre del grupo',
 
@@ -865,6 +933,8 @@ const es: Dict = {
   'editor.contentPlaceholder': 'Empieza a escribir...',
   'editor.errorSignInForImage': 'Inicia sesión en tu cuenta en la nube primero para añadir imágenes',
   'editor.errorImageUploadFailed': 'No se pudo subir la imagen',
+  'editor.errorImageInsertFailed': 'No se pudo insertar la imagen en la nota',
+  'editor.errorInvalidImage': 'Elige un archivo de imagen válido',
   'editor.expandDialogTitle': 'Contenido pegado',
   'editor.expandDialogDescription': 'Lee y edita el texto cómodamente.',
   'editor.voiceDialogTitle': 'Nota de voz',
@@ -945,22 +1015,48 @@ const es: Dict = {
   'sharedSettings.owner': 'Propietario',
   'sharedSettings.inviteBox': 'Buzón de invitaciones',
   'sharedSettings.inviteDescription':
-    'Añade a alguien por correo electrónico y elige su rol inicial.',
+    'Envía una invitación por correo. El acceso comienza cuando sea aceptada.',
   'sharedSettings.memberOnlyDescription':
     'Los miembros pueden editar notas y tareas; solo los administradores pueden gestionar invitaciones y roles.',
   'sharedSettings.emailPlaceholder': 'nombre@ejemplo.com',
   'sharedSettings.emailLabel': 'Correo electrónico para invitar',
   'sharedSettings.roleLabel': 'Rol del miembro',
   'sharedSettings.invite': 'Invitar',
+  'sharedSettings.defaultMemberDescription':
+    'Al aceptar, el usuario comienza como Miembro. Puedes ascenderlo a Administrador después.',
+  'sharedSettings.pendingCount': '{count} pendientes',
+  'sharedSettings.pendingInvitations': 'Invitaciones pendientes de aceptación',
+  'sharedSettings.awaitingAcceptance': 'Esperando que el usuario acepte',
+  'sharedSettings.pending': 'Pendiente',
+  'sharedSettings.cancelInvitation': 'Cancelar la invitación de {email}',
   'sharedSettings.memberLimit': 'Esta carpeta puede compartirse con hasta {max} personas.',
   'sharedSettings.members': 'Miembros de la carpeta',
   'sharedSettings.removeMember': 'Quitar a {email}',
+  'sharedSettings.removeMemberAction': 'Expulsar miembro',
+  'sharedSettings.removeMemberConfirmTitle': '¿Expulsar a este miembro?',
+  'sharedSettings.removeMemberConfirmDescription':
+    '{email} perderá el acceso a todas las notas y tareas de “{folder}”. Podrás volver a invitarlo más adelante.',
+  'sharedSettings.leaveFolder': 'Salir de la carpeta compartida',
+  'sharedSettings.leaveFolderDescription':
+    'Al salir, perderás el acceso a las notas y tareas de esta carpeta.',
+  'sharedSettings.leaveAction': 'Salir de la carpeta',
+  'sharedSettings.leaveConfirmTitle': '¿Salir de esta carpeta?',
+  'sharedSettings.leaveConfirmDescription':
+    'Perderás el acceso a “{folder}” y a todas sus notas. Necesitarás una nueva invitación para volver a entrar.',
   'sharedSettings.deleteFolder': 'Eliminar carpeta compartida',
   'sharedSettings.deleteFolderDescription':
     'La carpeta y todas sus notas y tareas se eliminarán permanentemente.',
   'sharedSettings.deleteConfirmTitle': '¿Eliminar la carpeta compartida?',
   'sharedSettings.deleteConfirmDescription':
     'La nota, las tareas y todos los accesos de los miembros se eliminarán permanentemente.',
+
+  'invitations.title': 'Invitaciones a carpetas compartidas',
+  'invitations.description':
+    'Acepta o rechaza una invitación antes de unirte a una carpeta.',
+  'invitations.invitedBy': '{email} te invitó a esta carpeta como Miembro.',
+  'invitations.accept': 'Aceptar',
+  'invitations.decline': 'Rechazar',
+  'invitations.empty': 'No tienes invitaciones pendientes a carpetas compartidas.',
 
   'search.open': 'Buscar notas',
   'search.title': 'Buscar notas',
@@ -988,7 +1084,13 @@ const es: Dict = {
   'sharedNotes.errorCreateFailed': 'No se pudo crear la nota',
   'sharedNotes.errorMaxCollaborators': 'Puedes invitar hasta {max} personas',
   'sharedNotes.errorInviteFailed': 'No se pudo enviar la invitación',
+  'sharedNotes.errorLoadInvitationsFailed': 'No se pudieron cargar las invitaciones',
+  'sharedNotes.errorRespondInvitationFailed':
+    'No se pudo responder a la invitación',
+  'sharedNotes.errorCancelInvitationFailed':
+    'No se pudo cancelar la invitación',
   'sharedNotes.errorRemoveFailed': 'No se pudo quitar',
+  'sharedNotes.errorLeaveFailed': 'No se pudo salir de la carpeta compartida',
   'sharedNotes.errorRoleFailed': 'No se pudo actualizar el rol',
   'sharedNotes.errorDeleteFailed': 'No se pudo eliminar',
 }

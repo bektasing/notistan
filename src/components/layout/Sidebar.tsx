@@ -5,6 +5,7 @@ import {
   Folder,
   FolderLock,
   LoaderCircle,
+  Mail,
   PanelLeftClose,
   PanelLeftOpen,
   Plus,
@@ -34,6 +35,7 @@ import { SettingsDialog } from '@/components/layout/SettingsDialog'
 import { ConfirmDialog } from '@/components/layout/ConfirmDialog'
 import { NoteSearchDialog } from '@/components/layout/NoteSearchDialog'
 import { SharedNoteSettingsDialog } from '@/components/layout/SharedNoteSettingsDialog'
+import { SharedInvitationsDialog } from '@/components/layout/SharedInvitationsDialog'
 import { useTranslation } from '@/hooks/use-translation'
 import { APP_VERSION } from '@/lib/version'
 import { cn } from '@/lib/utils'
@@ -74,6 +76,8 @@ export function Sidebar({ mobile = false, onNavigate }: SidebarProps) {
   const activeSharedNoteId = useSharedNotesStore((s) => s.activeNoteId)
   const activeSharedDocumentId = useSharedNotesStore((s) => s.activeDocumentId)
   const fetchSharedNotes = useSharedNotesStore((s) => s.fetchNotes)
+  const sharedInvitations = useSharedNotesStore((s) => s.invitations)
+  const fetchSharedInvitations = useSharedNotesStore((s) => s.fetchInvitations)
   const createSharedNote = useSharedNotesStore((s) => s.createNote)
   const createSharedDocument = useSharedNotesStore((s) => s.createDocument)
   const selectSharedNote = useSharedNotesStore((s) => s.selectNote)
@@ -85,6 +89,7 @@ export function Sidebar({ mobile = false, onNavigate }: SidebarProps) {
   const [dialogOpen, setDialogOpen] = useState(false)
   const [name, setName] = useState('')
   const [sharedSettingsNoteId, setSharedSettingsNoteId] = useState<string | null>(null)
+  const [sharedInvitationsOpen, setSharedInvitationsOpen] = useState(false)
   const [groupToDelete, setGroupToDelete] = useState<{ id: string; name: string } | null>(
     null,
   )
@@ -103,6 +108,7 @@ export function Sidebar({ mobile = false, onNavigate }: SidebarProps) {
   useEffect(() => {
     if (session) {
       void fetchSharedNotes()
+      void fetchSharedInvitations()
     } else {
       resetSharedNotes()
     }
@@ -322,6 +328,30 @@ export function Sidebar({ mobile = false, onNavigate }: SidebarProps) {
           {!collapsed && (
             <>
               <span className="flex-1 text-left">{t('sidebar.sharedNotes')}</span>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                className="relative shrink-0"
+                aria-label={t('sidebar.invitations', {
+                  count: sharedInvitations.length,
+                })}
+                title={t('sidebar.invitations', {
+                  count: sharedInvitations.length,
+                })}
+                onClick={(event) => {
+                  event.stopPropagation()
+                  clearSharedNotesError()
+                  void fetchSharedInvitations()
+                  setSharedInvitationsOpen(true)
+                }}
+              >
+                <Mail />
+                {sharedInvitations.length > 0 && (
+                  <Badge className="absolute -top-1 -right-1 flex size-4 items-center justify-center rounded-full p-0 text-[10px]">
+                    {sharedInvitations.length}
+                  </Badge>
+                )}
+              </Button>
               <button
                 type="button"
                 aria-label={t('sidebar.addSharedNote')}
@@ -742,6 +772,11 @@ export function Sidebar({ mobile = false, onNavigate }: SidebarProps) {
         onOpenChange={(open) => {
           if (!open) setSharedSettingsNoteId(null)
         }}
+      />
+
+      <SharedInvitationsDialog
+        open={sharedInvitationsOpen}
+        onOpenChange={setSharedInvitationsOpen}
       />
 
       <ConfirmDialog

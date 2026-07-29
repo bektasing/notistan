@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
 import {
+  Clock3,
   Crown,
   FolderLock,
   LoaderCircle,
+  LogOut,
   MailPlus,
   Trash2,
   UserRound,
@@ -55,21 +57,34 @@ export function SharedNoteSettingsDialog({
     state.notes.find((item) => item.id === noteId),
   )
   const error = useSharedNotesStore((state) => state.error)
+  const folderInvitations = useSharedNotesStore(
+    (state) => state.folderInvitations,
+  )
+  const folderInvitationsLoading = useSharedNotesStore(
+    (state) => state.folderInvitationsLoading,
+  )
+  const fetchFolderInvitations = useSharedNotesStore(
+    (state) => state.fetchFolderInvitations,
+  )
   const inviteCollaborator = useSharedNotesStore((state) => state.inviteCollaborator)
+  const cancelInvitation = useSharedNotesStore((state) => state.cancelInvitation)
   const removeCollaborator = useSharedNotesStore((state) => state.removeCollaborator)
   const updateCollaboratorRole = useSharedNotesStore(
     (state) => state.updateCollaboratorRole,
   )
   const renameFolder = useSharedNotesStore((state) => state.renameFolder)
   const deleteNote = useSharedNotesStore((state) => state.deleteNote)
+  const leaveNote = useSharedNotesStore((state) => state.leaveNote)
   const clearError = useSharedNotesStore((state) => state.clearError)
 
   const [email, setEmail] = useState('')
   const [folderName, setFolderName] = useState('')
-  const [inviteRole, setInviteRole] = useState<SharedNoteRole>('member')
   const [busyMember, setBusyMember] = useState<string | null>(null)
+  const [busyInvitation, setBusyInvitation] = useState<string | null>(null)
   const [inviting, setInviting] = useState(false)
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false)
+  const [leaveConfirmOpen, setLeaveConfirmOpen] = useState(false)
+  const [memberToRemove, setMemberToRemove] = useState<string | null>(null)
 
   const currentEmail = session?.user.email?.toLowerCase() ?? ''
   const isOwner = Boolean(note && session && note.ownerId === session.user.id)
@@ -78,6 +93,11 @@ export function SharedNoteSettingsDialog({
     : note?.memberRoles[currentEmail] ?? 'member'
   const canManage = isOwner || currentRole === 'manager'
   const memberCount = (note?.collaborators.length ?? 0) + 1
+  const pendingInvitations = folderInvitations.filter(
+    (invitation) => invitation.folderId === note?.id,
+  )
+  const occupiedMemberSlots =
+    (note?.collaborators.length ?? 0) + pendingInvitations.length
 
   const ownerLabel = useMemo(() => {
     if (isOwner && session?.user.email) return session.user.email
@@ -87,15 +107,18 @@ export function SharedNoteSettingsDialog({
   useEffect(() => {
     if (open) {
       setFolderName(note?.title ?? '')
+      if (note?.id) void fetchFolderInvitations(note.id)
     } else {
       setEmail('')
       setFolderName('')
-      setInviteRole('member')
       setBusyMember(null)
+      setBusyInvitation(null)
       setInviting(false)
+      setLeaveConfirmOpen(false)
+      setMemberToRemove(null)
       clearError()
     }
-  }, [clearError, note?.title, open])
+  }, [clearError, fetchFolderInvitations, note?.id, note?.title, open])
 
   if (!note) return null
 
@@ -105,10 +128,21 @@ export function SharedNoteSettingsDialog({
     clearError()
     setInviting(true)
     try {
-      await inviteCollaborator(note.id, trimmed, inviteRole)
+      await inviteCollaborator(note.id, trimmed)
       if (!useSharedNotesStore.getState().error) setEmail('')
     } finally {
       setInviting(false)
+    }
+  }
+
+  const handleCancelInvitation = async (invitationId: string) => {
+    if (!canManage) return
+    clearError()
+    setBusyInvitation(invitationId)
+    try {
+      await cancelInvitation(invitationId)
+    } finally {
+      setBusyInvitation(null)
     }
   }
 
@@ -131,11 +165,11 @@ export function SharedNoteSettingsDialog({
   }
 
   const handleRemove = async (memberEmail: string) => {
-    if (!canManage) return
+    if (!canManage) return false
     clearError()
     setBusyMember(memberEmail)
     try {
-      await removeCollaborator(note.id, memberEmail)
+      return await removeCollaborator(note.id, memberEmail)
     } finally {
       setBusyMember(null)
     }
@@ -144,8 +178,8 @@ export function SharedNoteSettingsDialog({
   return (
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="max-w-2xl gap-5">
-          <DialogHeader className="pr-10">
+        <DialogContent className="flex max-h-[min(90dvh,52rem)] min-w-0 flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl">
+          <DialogHeader className="shrink-0 px-4 pt-4 pr-14 pb-3 sm:px-6 sm:pt-6 sm:pr-16">
             <div className="flex items-start gap-3">
               <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-muted">
                 <FolderLock className="size-5" />
@@ -159,16 +193,25 @@ export function SharedNoteSettingsDialog({
             </div>
           </DialogHeader>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex shrink-0 flex-wrap items-center gap-2 border-b px-4 pb-4 sm:px-6">
             <Badge variant="secondary" className="gap-1.5">
               <UsersRound />
               {t('sharedSettings.memberCount', { count: memberCount })}
             </Badge>
+            {pendingInvitations.length > 0 && (
+              <Badge variant="outline" className="gap-1.5">
+                <Clock3 />
+                {t('sharedSettings.pendingCount', {
+                  count: pendingInvitations.length,
+                })}
+              </Badge>
+            )}
             <Badge variant="outline">
               {t(`sharedSettings.role.${currentRole}`)}
             </Badge>
           </div>
 
+          <div className="flex min-w-0 flex-1 flex-col gap-5 overflow-y-auto overflow-x-hidden overscroll-contain px-4 py-4 sm:px-6 sm:py-5">
           <section className="flex flex-col gap-2 rounded-2xl border bg-muted/30 p-4">
             <div>
               <h3 className="text-sm font-semibold">{t('sharedSettings.folderName')}</h3>
@@ -214,8 +257,9 @@ export function SharedNoteSettingsDialog({
               <MailPlus className="size-4 shrink-0 text-muted-foreground" />
             </div>
 
-            {canManage && note.collaborators.length < MAX_COLLABORATORS && (
-              <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_9rem_auto]">
+            {canManage && occupiedMemberSlots < MAX_COLLABORATORS && (
+              <div className="flex min-w-0 flex-col gap-2">
+                <div className="flex min-w-0 flex-col gap-2 sm:flex-row">
                 <Input
                   type="email"
                   value={email}
@@ -228,29 +272,13 @@ export function SharedNoteSettingsDialog({
                   }}
                   placeholder={t('sharedSettings.emailPlaceholder')}
                   aria-label={t('sharedSettings.emailLabel')}
+                  className="min-w-0 flex-1"
                 />
-                <Select
-                  value={inviteRole}
-                  onValueChange={(value) => {
-                    if (value) setInviteRole(value as SharedNoteRole)
-                  }}
+                <Button
+                  className="w-full shrink-0 sm:w-auto"
+                  disabled={!email.trim() || inviting}
+                  onClick={() => void handleInvite()}
                 >
-                  <SelectTrigger className="w-full" aria-label={t('sharedSettings.roleLabel')}>
-                    <SelectValue>
-                      {() => t(`sharedSettings.role.${inviteRole}`)}
-                    </SelectValue>
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectGroup>
-                      {ROLES.map((role) => (
-                        <SelectItem key={role} value={role}>
-                          {t(`sharedSettings.role.${role}`)}
-                        </SelectItem>
-                      ))}
-                    </SelectGroup>
-                  </SelectContent>
-                </Select>
-                <Button disabled={!email.trim() || inviting} onClick={() => void handleInvite()}>
                   {inviting ? (
                     <LoaderCircle data-icon="inline-start" className="animate-spin" />
                   ) : (
@@ -258,13 +286,71 @@ export function SharedNoteSettingsDialog({
                   )}
                   {t('sharedSettings.invite')}
                 </Button>
+                </div>
+                <p className="text-xs leading-relaxed text-muted-foreground">
+                  {t('sharedSettings.defaultMemberDescription')}
+                </p>
               </div>
             )}
 
-            {canManage && note.collaborators.length >= MAX_COLLABORATORS && (
+            {canManage && occupiedMemberSlots >= MAX_COLLABORATORS && (
               <p className="text-xs text-muted-foreground">
                 {t('sharedSettings.memberLimit', { max: MAX_COLLABORATORS + 1 })}
               </p>
+            )}
+
+            {canManage && folderInvitationsLoading && (
+              <div className="flex min-h-12 items-center justify-center text-muted-foreground">
+                <LoaderCircle className="animate-spin" />
+              </div>
+            )}
+
+            {canManage && pendingInvitations.length > 0 && (
+              <div className="flex min-w-0 flex-col gap-2 border-t pt-3">
+                <p className="text-xs font-medium text-muted-foreground">
+                  {t('sharedSettings.pendingInvitations')}
+                </p>
+                {pendingInvitations.map((invitation) => (
+                  <div
+                    key={invitation.id}
+                    className="flex min-w-0 flex-col gap-2 rounded-xl border bg-background p-3 sm:flex-row sm:items-center"
+                  >
+                    <div className="flex min-w-0 flex-1 items-center gap-3">
+                      <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-muted">
+                        <Clock3 className="size-4" />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="break-all text-sm font-medium">
+                          {invitation.invitedEmail}
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          {t('sharedSettings.awaitingAcceptance')}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex items-center justify-between gap-2 sm:justify-end">
+                      <Badge variant="outline">
+                        {t('sharedSettings.pending')}
+                      </Badge>
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        disabled={busyInvitation === invitation.id}
+                        aria-label={t('sharedSettings.cancelInvitation', {
+                          email: invitation.invitedEmail,
+                        })}
+                        onClick={() => void handleCancelInvitation(invitation.id)}
+                      >
+                        {busyInvitation === invitation.id ? (
+                          <LoaderCircle className="animate-spin" />
+                        ) : (
+                          <X />
+                        )}
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </div>
             )}
             {error && <p className="text-sm text-destructive">{error}</p>}
           </section>
@@ -277,18 +363,20 @@ export function SharedNoteSettingsDialog({
               </span>
             </div>
 
-            <div className="flex max-h-72 flex-col gap-2 overflow-y-auto overscroll-contain">
-              <div className="flex min-h-14 items-center gap-3 rounded-xl border p-3">
-                <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-muted">
-                  <Crown className="size-4" />
+            <div className="flex min-w-0 flex-col gap-2">
+              <div className="flex min-w-0 flex-col gap-3 rounded-xl border p-3 sm:flex-row sm:items-center">
+                <div className="flex min-w-0 flex-1 items-center gap-3">
+                  <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-muted">
+                    <Crown className="size-4" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="break-all text-sm font-medium">{ownerLabel}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {t('sharedSettings.owner')}
+                    </p>
+                  </div>
                 </div>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium">{ownerLabel}</p>
-                  <p className="text-xs text-muted-foreground">
-                    {t('sharedSettings.owner')}
-                  </p>
-                </div>
-                <Badge>{t('sharedSettings.role.manager')}</Badge>
+                <Badge className="w-fit">{t('sharedSettings.role.manager')}</Badge>
               </div>
 
               {note.collaborators.map((memberEmail) => {
@@ -305,11 +393,13 @@ export function SharedNoteSettingsDialog({
                       <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-muted">
                         <UserRound className="size-4" />
                       </div>
-                      <p className="truncate text-sm font-medium">{memberEmail}</p>
+                      <p className="min-w-0 break-all text-sm font-medium">
+                        {memberEmail}
+                      </p>
                     </div>
 
                     {canManage ? (
-                      <div className="flex items-center gap-2">
+                      <div className="flex min-w-0 items-center gap-2 sm:shrink-0">
                         <Select
                           value={role}
                           onValueChange={(value) => {
@@ -321,7 +411,7 @@ export function SharedNoteSettingsDialog({
                         >
                           <SelectTrigger
                             size="sm"
-                            className="min-w-32 flex-1 sm:flex-none"
+                            className="min-w-0 flex-1 sm:w-32 sm:flex-none"
                             aria-label={t('sharedSettings.roleLabel')}
                           >
                             <SelectValue>
@@ -345,7 +435,10 @@ export function SharedNoteSettingsDialog({
                           aria-label={t('sharedSettings.removeMember', {
                             email: memberEmail,
                           })}
-                          onClick={() => void handleRemove(memberEmail)}
+                          onClick={() => {
+                            clearError()
+                            setMemberToRemove(memberEmail)
+                          }}
                         >
                           {busy ? <LoaderCircle className="animate-spin" /> : <X />}
                         </Button>
@@ -378,8 +471,76 @@ export function SharedNoteSettingsDialog({
               </div>
             </>
           )}
+          {!isOwner && (
+            <>
+              <Separator />
+              <div className="flex flex-col items-start gap-3 rounded-2xl border border-destructive/20 bg-destructive/5 p-4 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <p className="text-sm font-medium">
+                    {t('sharedSettings.leaveFolder')}
+                  </p>
+                  <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                    {t('sharedSettings.leaveFolderDescription')}
+                  </p>
+                </div>
+                <Button
+                  variant="outline"
+                  className="w-full shrink-0 border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive sm:w-auto"
+                  onClick={() => {
+                    clearError()
+                    setLeaveConfirmOpen(true)
+                  }}
+                >
+                  <LogOut data-icon="inline-start" />
+                  {t('sharedSettings.leaveAction')}
+                </Button>
+              </div>
+            </>
+          )}
+          </div>
         </DialogContent>
       </Dialog>
+
+      <ConfirmDialog
+        open={memberToRemove !== null}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen) setMemberToRemove(null)
+        }}
+        title={t('sharedSettings.removeMemberConfirmTitle')}
+        description={t('sharedSettings.removeMemberConfirmDescription', {
+          email: memberToRemove ?? '',
+          folder: note.title,
+        })}
+        cancelLabel={t('common.cancel')}
+        confirmLabel={t('sharedSettings.removeMemberAction')}
+        destructive
+        error={error}
+        onConfirm={async () => {
+          if (!memberToRemove) return false
+          const removed = await handleRemove(memberToRemove)
+          if (removed) setMemberToRemove(null)
+          return removed
+        }}
+      />
+
+      <ConfirmDialog
+        open={leaveConfirmOpen}
+        onOpenChange={setLeaveConfirmOpen}
+        title={t('sharedSettings.leaveConfirmTitle')}
+        description={t('sharedSettings.leaveConfirmDescription', {
+          folder: note.title,
+        })}
+        cancelLabel={t('common.cancel')}
+        confirmLabel={t('sharedSettings.leaveAction')}
+        destructive
+        error={error}
+        onConfirm={async () => {
+          clearError()
+          const left = await leaveNote(note.id)
+          if (left) onOpenChange(false)
+          return left
+        }}
+      />
 
       <ConfirmDialog
         open={deleteConfirmOpen}

@@ -1,5 +1,11 @@
 import { supabase } from '@/lib/supabase'
-import type { SharedFolderDocument, SharedNote, SharedNoteRole, Todo } from '@/types'
+import type {
+  SharedFolderDocument,
+  SharedFolderInvitation,
+  SharedNote,
+  SharedNoteRole,
+  Todo,
+} from '@/types'
 
 export const MAX_COLLABORATORS = 5
 
@@ -84,6 +90,14 @@ export async function deleteSharedNote(id: string): Promise<void> {
   if (error) throw error
 }
 
+export async function leaveSharedFolder(id: string): Promise<void> {
+  if (!supabase) throw new Error('Supabase yapılandırılmadı')
+  const { error } = await supabase.rpc('leave_shared_folder', {
+    target_folder_id: id,
+  })
+  if (error) throw error
+}
+
 export async function appendSharedFolderDocument(
   id: string,
   document: SharedFolderDocument,
@@ -145,5 +159,83 @@ export async function setSharedNoteMembers(
     .eq('id', id)
     .select('id')
     .single()
+  if (error) throw error
+}
+
+interface SharedFolderInvitationRow {
+  id: string
+  folder_id: string
+  folder_title: string
+  invited_email: string
+  inviter_email: string
+  created_at: string
+}
+
+function mapSharedFolderInvitation(
+  row: SharedFolderInvitationRow,
+): SharedFolderInvitation {
+  return {
+    id: row.id,
+    folderId: row.folder_id,
+    folderTitle: row.folder_title,
+    invitedEmail: row.invited_email,
+    inviterEmail: row.inviter_email,
+    createdAt: row.created_at,
+  }
+}
+
+export async function listMySharedFolderInvitations() {
+  if (!supabase) return []
+  const { data, error } = await supabase.rpc(
+    'list_my_pending_shared_folder_invitations',
+  )
+  if (error) throw error
+  return ((data ?? []) as SharedFolderInvitationRow[]).map(
+    mapSharedFolderInvitation,
+  )
+}
+
+export async function listSharedFolderInvitations(folderId: string) {
+  if (!supabase) return []
+  const { data, error } = await supabase.rpc(
+    'list_pending_shared_folder_invitations',
+    { target_folder_id: folderId },
+  )
+  if (error) throw error
+  return ((data ?? []) as SharedFolderInvitationRow[]).map(
+    mapSharedFolderInvitation,
+  )
+}
+
+export async function inviteToSharedFolder(
+  folderId: string,
+  email: string,
+): Promise<SharedFolderInvitation> {
+  if (!supabase) throw new Error('Supabase yapılandırılmadı')
+  const { data, error } = await supabase.rpc('invite_to_shared_folder', {
+    target_folder_id: folderId,
+    target_email: email,
+  })
+  if (error) throw error
+  return mapSharedFolderInvitation(data as SharedFolderInvitationRow)
+}
+
+export async function respondToSharedFolderInvitation(
+  invitationId: string,
+  accept: boolean,
+) {
+  if (!supabase) throw new Error('Supabase yapılandırılmadı')
+  const { error } = await supabase.rpc('respond_to_shared_folder_invitation', {
+    target_invitation_id: invitationId,
+    accept_invitation: accept,
+  })
+  if (error) throw error
+}
+
+export async function cancelSharedFolderInvitation(invitationId: string) {
+  if (!supabase) throw new Error('Supabase yapılandırılmadı')
+  const { error } = await supabase.rpc('cancel_shared_folder_invitation', {
+    target_invitation_id: invitationId,
+  })
   if (error) throw error
 }

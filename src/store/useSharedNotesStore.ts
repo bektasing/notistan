@@ -6,6 +6,7 @@ import { translate } from '@/lib/i18n'
 import { useUIStore } from '@/store/useUIStore'
 import type {
   SharedFolderDocument,
+  SharedFolderInvitation,
   SharedNote,
   SharedNoteRole,
   Todo,
@@ -15,13 +16,19 @@ import {
   MAX_COLLABORATORS,
   type SharedNoteRow,
   appendSharedFolderDocument,
+  cancelSharedFolderInvitation,
   createSharedNote,
   deleteSharedNote,
+  inviteToSharedFolder,
+  leaveSharedFolder,
+  listMySharedFolderInvitations,
+  listSharedFolderInvitations,
   listSharedNotes,
   mapSharedNoteRow,
   persistSharedFolderDocuments,
   removeSharedFolderDocument,
   renameSharedNote,
+  respondToSharedFolderInvitation,
   setSharedNoteMembers,
 } from '@/lib/shared-notes'
 
@@ -55,7 +62,13 @@ interface SharedNotesState {
   contentDirty: boolean
   todosDirty: boolean
   saving: boolean
+  invitations: SharedFolderInvitation[]
+  folderInvitations: SharedFolderInvitation[]
+  invitationsLoading: boolean
+  folderInvitationsLoading: boolean
   fetchNotes: () => Promise<void>
+  fetchInvitations: () => Promise<void>
+  fetchFolderInvitations: (folderId: string) => Promise<void>
   createNote: (ownerId: string, title: string) => Promise<string | null>
   createDocument: (folderId: string, title: string) => Promise<string | null>
   selectNote: (id: string | null) => void
@@ -63,14 +76,17 @@ interface SharedNotesState {
   updateActiveContent: (content: string) => void
   renameActiveNote: (title: string) => Promise<void>
   renameFolder: (folderId: string, title: string) => Promise<void>
-  inviteCollaborator: (noteId: string, email: string, role: SharedNoteRole) => Promise<void>
-  removeCollaborator: (noteId: string, email: string) => Promise<void>
+  inviteCollaborator: (noteId: string, email: string) => Promise<void>
+  respondToInvitation: (invitationId: string, accept: boolean) => Promise<boolean>
+  cancelInvitation: (invitationId: string) => Promise<boolean>
+  removeCollaborator: (noteId: string, email: string) => Promise<boolean>
   updateCollaboratorRole: (
     noteId: string,
     email: string,
     role: SharedNoteRole,
   ) => Promise<void>
   deleteNote: (id: string) => Promise<boolean>
+  leaveNote: (id: string) => Promise<boolean>
   deleteDocument: (folderId: string, documentId: string) => Promise<boolean>
   clearError: () => void
   reset: () => void
@@ -99,6 +115,15 @@ function teardownChannel() {
 function clearDocumentPersistTimers() {
   documentPersistTimers.forEach((timer) => clearTimeout(timer))
   documentPersistTimers.clear()
+}
+
+function clearFolderDocumentPersistTimers(folderId: string) {
+  const prefix = `${folderId}:`
+  documentPersistTimers.forEach((timer, key) => {
+    if (!key.startsWith(prefix)) return
+    clearTimeout(timer)
+    documentPersistTimers.delete(key)
+  })
 }
 
 function enqueueFolderMutation<T>(folderId: string, mutation: () => Promise<T>): Promise<T> {
@@ -288,6 +313,10 @@ export const useSharedNotesStore = create<SharedNotesState>()((set, get) => {
     contentDirty: false,
     todosDirty: false,
     saving: false,
+    invitations: [],
+    folderInvitations: [],
+    invitationsLoading: false,
+    folderInvitationsLoading: false,
 
     fetchNotes: async () => {
       if (!supabase) return
@@ -299,6 +328,34 @@ export const useSharedNotesStore = create<SharedNotesState>()((set, get) => {
         set({
           loading: false,
           error: errorMessage(err, 'sharedNotes.errorLoadFailed'),
+        })
+      }
+    },
+
+    fetchInvitations: async () => {
+      if (!supabase) return
+      set({ invitationsLoading: true })
+      try {
+        const invitations = await listMySharedFolderInvitations()
+        set({ invitations, invitationsLoading: false })
+      } catch (err) {
+        set({
+          invitationsLoading: false,
+          error: errorMessage(err, 'sharedNotes.errorLoadInvitationsFailed'),
+        })
+      }
+    },
+
+    fetchFolderInvitations: async (folderId) => {
+      if (!supabase) return
+      set({ folderInvitationsLoading: true })
+      try {
+        const folderInvitations = await listSharedFolderInvitations(folderId)
+        set({ folderInvitations, folderInvitationsLoading: false })
+      } catch (err) {
+        set({
+          folderInvitationsLoading: false,
+          error: errorMessage(err, 'sharedNotes.errorLoadInvitationsFailed'),
         })
       }
     },
@@ -478,34 +535,67 @@ export const useSharedNotesStore = create<SharedNotesState>()((set, get) => {
       }
     },
 
-    inviteCollaborator: async (noteId, email, role) => {
+    inviteCollaborator: async (noteId, email) => {
       const note = get().notes.find((item) => item.id === noteId)
       if (!note) return
       const trimmed = email.trim().toLowerCase()
       if (!trimmed || note.collaborators.includes(trimmed)) return
-      if (note.collaborators.length >= MAX_COLLABORATORS) {
+      const pendingCount = get().folderInvitations.filter(
+        (invitation) => invitation.folderId === noteId,
+      ).length
+      if (note.collaborators.length + pendingCount >= MAX_COLLABORATORS) {
         set({ error: t('sharedNotes.errorMaxCollaborators', { max: MAX_COLLABORATORS }) })
         return
       }
-      const next = [...note.collaborators, trimmed]
-      const nextRoles = { ...note.memberRoles, [trimmed]: role }
       try {
-        await setSharedNoteMembers(noteId, next, nextRoles)
+        const invitation = await inviteToSharedFolder(noteId, trimmed)
         set((state) => ({
-          notes: state.notes.map((item) =>
-            item.id === noteId
-              ? { ...item, collaborators: next, memberRoles: nextRoles }
-              : item,
-          ),
+          folderInvitations: [
+            invitation,
+            ...state.folderInvitations.filter(
+              (item) => item.id !== invitation.id,
+            ),
+          ],
         }))
       } catch (err) {
         set({ error: errorMessage(err, 'sharedNotes.errorInviteFailed') })
       }
     },
 
+    respondToInvitation: async (invitationId, accept) => {
+      try {
+        await respondToSharedFolderInvitation(invitationId, accept)
+        set((state) => ({
+          invitations: state.invitations.filter(
+            (invitation) => invitation.id !== invitationId,
+          ),
+        }))
+        if (accept) await get().fetchNotes()
+        return true
+      } catch (err) {
+        set({ error: errorMessage(err, 'sharedNotes.errorRespondInvitationFailed') })
+        return false
+      }
+    },
+
+    cancelInvitation: async (invitationId) => {
+      try {
+        await cancelSharedFolderInvitation(invitationId)
+        set((state) => ({
+          folderInvitations: state.folderInvitations.filter(
+            (invitation) => invitation.id !== invitationId,
+          ),
+        }))
+        return true
+      } catch (err) {
+        set({ error: errorMessage(err, 'sharedNotes.errorCancelInvitationFailed') })
+        return false
+      }
+    },
+
     removeCollaborator: async (noteId, email) => {
       const note = get().notes.find((item) => item.id === noteId)
-      if (!note) return
+      if (!note) return false
       const next = note.collaborators.filter((collaborator) => collaborator !== email)
       const nextRoles = { ...note.memberRoles }
       delete nextRoles[email]
@@ -518,8 +608,10 @@ export const useSharedNotesStore = create<SharedNotesState>()((set, get) => {
               : item,
           ),
         }))
+        return true
       } catch (err) {
         set({ error: errorMessage(err, 'sharedNotes.errorRemoveFailed') })
+        return false
       }
     },
 
@@ -553,6 +645,42 @@ export const useSharedNotesStore = create<SharedNotesState>()((set, get) => {
         return true
       } catch (err) {
         set({ error: errorMessage(err, 'sharedNotes.errorDeleteFailed') })
+        return false
+      }
+    },
+
+    leaveNote: async (id) => {
+      const folder = get().notes.find((note) => note.id === id)
+      const timerPrefix = `${id}:`
+      const scheduledDocumentIds = Array.from(documentPersistTimers.keys())
+        .filter((key) => key.startsWith(timerPrefix))
+        .map((key) => key.slice(timerPrefix.length))
+      clearFolderDocumentPersistTimers(id)
+
+      try {
+        await enqueueFolderMutation(id, async () => {
+          if (folder && scheduledDocumentIds.length > 0) {
+            await persistSharedFolderDocuments(id, folder.documents)
+          }
+          await leaveSharedFolder(id)
+        })
+        if (get().activeNoteId === id) teardownChannel()
+        set((state) => ({
+          notes: state.notes.filter((note) => note.id !== id),
+          activeNoteId: state.activeNoteId === id ? null : state.activeNoteId,
+          activeDocumentId: state.activeNoteId === id ? null : state.activeDocumentId,
+          activeContent: state.activeNoteId === id ? '' : state.activeContent,
+          activeTodos: state.activeNoteId === id ? [] : state.activeTodos,
+          contentDirty: state.activeNoteId === id ? false : state.contentDirty,
+          todosDirty: state.activeNoteId === id ? false : state.todosDirty,
+          saving: state.activeNoteId === id ? false : state.saving,
+        }))
+        return true
+      } catch (err) {
+        scheduledDocumentIds.forEach((documentId) => {
+          scheduleDocumentPersist(id, documentId)
+        })
+        set({ error: errorMessage(err, 'sharedNotes.errorLeaveFailed') })
         return false
       }
     },
@@ -620,6 +748,10 @@ export const useSharedNotesStore = create<SharedNotesState>()((set, get) => {
         contentDirty: false,
         todosDirty: false,
         saving: false,
+        invitations: [],
+        folderInvitations: [],
+        invitationsLoading: false,
+        folderInvitationsLoading: false,
       })
     },
 
