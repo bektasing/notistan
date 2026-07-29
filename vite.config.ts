@@ -19,7 +19,7 @@ export default defineConfig({
         theme_color: '#0a0a0a',
         background_color: '#ffffff',
         display: 'standalone',
-        start_url: '/',
+        start_url: '/app',
         icons: [
           {
             src: '/favicon.svg',

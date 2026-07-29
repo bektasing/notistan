@@ -1,27 +1,29 @@
-import { useEffect } from 'react'
+import { Capacitor } from '@capacitor/core'
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 
-import { Sidebar } from '@/components/layout/Sidebar'
-import { MainPanel } from '@/components/layout/MainPanel'
-import { CommandPalette } from '@/components/layout/CommandPalette'
+import { AppWorkspace } from '@/components/layout/AppWorkspace'
 import { ThemeProvider } from '@/components/layout/ThemeProvider'
-import { AuthScreen } from '@/components/layout/AuthScreen'
-import { ResetPasswordScreen } from '@/components/layout/ResetPasswordScreen'
-import { initAuth } from '@/store/useAuthStore'
+import { LandingPage } from '@/pages/LandingPage'
+
+function isNativeRuntime() {
+  const isTauri = '__TAURI__' in window || '__TAURI_INTERNALS__' in window
+  return isTauri || Capacitor.isNativePlatform()
+}
+
+function HomeRoute() {
+  return isNativeRuntime() ? <Navigate to="/app" replace /> : <LandingPage />
+}
 
 function App() {
-  useEffect(() => {
-    initAuth()
-  }, [])
-
   return (
     <ThemeProvider>
-      <div className="flex h-svh overflow-hidden bg-background text-foreground">
-        <Sidebar />
-        <MainPanel />
-        <CommandPalette />
-        <AuthScreen />
-        <ResetPasswordScreen />
-      </div>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/" element={<HomeRoute />} />
+          <Route path="/app" element={<AppWorkspace />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </BrowserRouter>
     </ThemeProvider>
   )
 }

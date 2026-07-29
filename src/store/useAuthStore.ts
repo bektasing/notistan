@@ -40,12 +40,12 @@ export const useAuthStore = create<AuthState>()((set) => ({
 
   signUpWithPassword: async (email, password) => {
     if (!supabase) throw new Error('Supabase yapılandırılmadı')
-    const { error } = await supabase.auth.signUp({ 
-      email, 
+    const { error } = await supabase.auth.signUp({
+      email,
       password,
       options: {
-        emailRedirectTo: window.location.origin
-      }
+        emailRedirectTo: new URL('/app', window.location.origin).toString(),
+      },
     })
     if (error) throw error
   },
@@ -72,7 +72,7 @@ export const useAuthStore = create<AuthState>()((set) => ({
   resetPasswordForEmail: async (email) => {
     if (!supabase) throw new Error('Supabase yapılandırılmadı')
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: window.location.origin,
+      redirectTo: new URL('/app', window.location.origin).toString(),
     })
     if (error) throw error
   },
