@@ -35,6 +35,7 @@ import {
 import { Separator } from '@/components/ui/separator'
 import { ThemeToggle } from '@/components/layout/ThemeToggle'
 import { ExportDialog } from '@/components/layout/ExportDialog'
+import { ConfirmDialog } from '@/components/layout/ConfirmDialog'
 import { CloudSyncStatusIcon, SYNC_STATUS_META } from '@/components/layout/CloudSyncStatus'
 import { APP_VERSION } from '@/lib/version'
 import { cn } from '@/lib/utils'
@@ -57,6 +58,7 @@ export function SettingsDialog({ iconOnly = false }: { iconOnly?: boolean }) {
   const [signingOut, setSigningOut] = useState(false)
 
   const [deleting, setDeleting] = useState(false)
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false)
   const [deleteError, setDeleteError] = useState<string | null>(null)
 
   const [passwordDialogOpen, setPasswordDialogOpen] = useState(false)
@@ -90,8 +92,6 @@ export function SettingsDialog({ iconOnly = false }: { iconOnly?: boolean }) {
 
   const handleDeleteAccount = async () => {
     if (!session) return
-    const confirmed = window.confirm(t('settings.deleteAccountConfirm'))
-    if (!confirmed) return
 
     setDeleting(true)
     setDeleteError(null)
@@ -165,7 +165,7 @@ export function SettingsDialog({ iconOnly = false }: { iconOnly?: boolean }) {
         {!iconOnly && t('settings.title')}
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-h-[90vh] w-[calc(100%_-_1.5rem)] max-w-3xl gap-5 overflow-y-auto overscroll-contain rounded-3xl bg-background/95 p-4 shadow-2xl [scrollbar-width:none] sm:w-full sm:p-7 [&::-webkit-scrollbar]:hidden">
+        <DialogContent className="max-h-[calc(100dvh-1rem)] w-[calc(100%_-_1rem)] max-w-3xl gap-5 overflow-y-auto overscroll-contain rounded-2xl bg-background/95 p-4 shadow-2xl [scrollbar-width:none] sm:max-h-[90vh] sm:w-full sm:rounded-3xl sm:p-7 [&::-webkit-scrollbar]:hidden">
           <DialogHeader className="gap-1.5 pr-8">
             <DialogTitle className="text-xl tracking-tight sm:text-2xl">
               {t('settings.title')}
@@ -321,7 +321,7 @@ export function SettingsDialog({ iconOnly = false }: { iconOnly?: boolean }) {
                       className="w-full sm:w-auto"
                       variant="destructive"
                       disabled={deleting}
-                      onClick={() => void handleDeleteAccount()}
+                      onClick={() => setDeleteConfirmOpen(true)}
                     >
                       <TriangleAlert data-icon="inline-start" />
                       {deleting ? t('settings.deleting') : t('settings.deleteAccount')}
@@ -434,6 +434,17 @@ export function SettingsDialog({ iconOnly = false }: { iconOnly?: boolean }) {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <ConfirmDialog
+        open={deleteConfirmOpen}
+        onOpenChange={setDeleteConfirmOpen}
+        title={t('settings.deleteAccountTitle')}
+        description={t('settings.deleteAccountConfirm')}
+        cancelLabel={t('common.cancel')}
+        confirmLabel={t('settings.deleteAccount')}
+        destructive
+        onConfirm={handleDeleteAccount}
+      />
     </>
   )
 }

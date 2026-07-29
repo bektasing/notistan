@@ -13,6 +13,7 @@ const tr: Dict = {
   'common.cancel': 'İptal',
   'common.create': 'Oluştur',
   'common.save': 'Kaydet',
+  'common.delete': 'Sil',
   'common.notesTab': 'Notlar',
   'common.tasksTab': 'Görevler',
 
@@ -22,17 +23,26 @@ const tr: Dict = {
   'sidebar.sharedNotes': 'Ortak Notlar',
   'sidebar.expandSharedNotes': 'Ortak notları genişlet',
   'sidebar.collapseSharedNotes': 'Ortak notları daralt',
-  'sidebar.addSharedNote': 'Yeni ortak not',
+  'sidebar.addSharedNote': 'Yeni paylaşımlı klasör',
+  'sidebar.expandSharedFolder': 'Paylaşımlı klasörü genişlet',
+  'sidebar.collapseSharedFolder': 'Paylaşımlı klasörü daralt',
+  'sidebar.addNoteToSharedFolder': 'Paylaşımlı klasöre not ekle',
+  'sidebar.noSharedFolderNotes': '+ İlk notu oluştur',
+  'sidebar.deleteSharedDocumentTitle': 'Paylaşımlı not silinsin mi?',
+  'sidebar.deleteSharedDocumentConfirm':
+    '“{name}” notu ve içindeki görevler kalıcı olarak silinecek.',
   'sidebar.signInToSeeShared': 'Giriş yapınca ortak notlarınız burada listelenir',
-  'sidebar.noSharedNotes': 'Henüz ortak not yok',
-  'sidebar.untitledSharedNote': 'Adsız Not',
+  'sidebar.noSharedNotes': 'Henüz paylaşımlı klasör yok',
+  'sidebar.untitledSharedNote': 'Adsız Klasör',
   'sidebar.deleteNote': 'Notu sil',
   'sidebar.deleteSharedNoteConfirm': 'Bu ortak not silinsin mi?',
   'sidebar.expandGroup': 'Grubu genişlet',
   'sidebar.collapseGroup': 'Grubu daralt',
   'sidebar.addNoteToGroup': 'Gruba not ekle',
   'sidebar.deleteGroup': 'Grubu sil',
-  'sidebar.deleteGroupConfirm': 'Bu grup ve içindeki tüm not ile görevler silinsin mi?',
+  'sidebar.deleteGroupTitle': 'Grup silinsin mi?',
+  'sidebar.deleteGroupConfirm':
+    '“{name}” grubu ve içindeki tüm notlar ile görevler kalıcı olarak silinecek.',
   'sidebar.noGroups': 'Henüz grup yok',
   'sidebar.noNotes': 'Henüz not yok',
   'sidebar.untitledNote': 'Başlıksız not',
@@ -45,11 +55,13 @@ const tr: Dict = {
 
   // main panel
   'mainPanel.selectGroup': 'Başlamak için soldan bir grup seçin',
+  'workspace.openMenu': 'Menüyü aç',
+  'workspace.navigation': 'Notistan menüsü',
 
   // landing page
   'landing.homeAria': 'Notistan ana sayfa',
   'landing.languageLabel': 'Dil seçin',
-  'landing.openApp': 'Giriş Yap',
+  'landing.openApp': "Notistan'ı Aç",
   'landing.developer': 'Geliştirici',
   'landing.heroEyebrow': 'Düşünceleriniz için sakin bir alan',
   'landing.heroTitle': 'Aklındaki her şeyi, tek bir yerde düzenle.',
@@ -108,6 +120,7 @@ const tr: Dict = {
   'settings.dangerZone': 'Tehlikeli Bölge',
   'settings.deleteAccountConfirm':
     'Hesabınızı ve buluttaki tüm verilerinizi kalıcı olarak silmek istediğinizden emin misiniz? Bu işlem geri alınamaz.',
+  'settings.deleteAccountTitle': 'Hesap kalıcı olarak silinsin mi?',
   'settings.deleteAccount': 'Hesabımı Sil',
   'settings.deleting': 'Siliniyor...',
   'settings.deleteAccountNote': 'Hesabınız ve buluttaki tüm verileriniz kalıcı olarak silinir.',
@@ -229,6 +242,7 @@ const tr: Dict = {
 
   // todo detail sheet
   'todoDetail.description': 'Görev detayları ve alt görevler',
+  'todoDetail.status': 'Durum',
   'todoDetail.coverPhoto': 'Kapak Fotoğrafı',
   'todoDetail.removeCoverAria': 'Kapak fotoğrafını kaldır',
   'todoDetail.addCoverPhoto': 'Kapak Fotoğrafı Ekle',
@@ -259,13 +273,63 @@ const tr: Dict = {
   'sharedEditor.notConfigured':
     'Ortak notlar için bulut senkronizasyonu yapılandırılmalı (VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY).',
   'sharedEditor.signInPrompt': 'Ortak notları kullanmak için giriş yapın',
-  'sharedEditor.selectNotePrompt': 'Soldan bir ortak not seçin ya da yeni bir tane oluşturun',
-  'sharedEditor.label': 'Ortak Not',
+  'sharedEditor.selectNotePrompt':
+    'Soldan bir paylaşımlı klasör seçin ya da yeni bir tane oluşturun',
+  'sharedEditor.selectDocumentPrompt':
+    'Soldan bir not seçin veya klasörün yanındaki + düğmesiyle yeni bir not oluşturun.',
+  'sharedEditor.label': 'Paylaşımlı Klasör',
   'sharedEditor.saving': 'Kaydediliyor',
   'sharedEditor.deleteNoteAria': 'Notu sil',
   'sharedEditor.removeCollaboratorAria': '{email} kaldır',
   'sharedEditor.invitePlaceholder': 'E-posta ile davet et',
   'sharedEditor.inviteAria': 'Davet et',
+
+  // shared folder settings
+  'sharedSettings.settings': 'Klasör ayarları',
+  'sharedSettings.open': '“{title}” klasörünün ayarlarını aç',
+  'sharedSettings.description':
+    'Bu paylaşımlı klasörün üyelerini, rollerini ve erişimini yönetin.',
+  'sharedSettings.folderName': 'Klasör adı',
+  'sharedSettings.folderNameDescription':
+    'Bu ad, klasörü tüm üyelerin sol panelinde tanımlar.',
+  'sharedSettings.memberCount': '{count} kişi',
+  'sharedSettings.role.manager': 'Yönetici',
+  'sharedSettings.role.member': 'Üye',
+  'sharedSettings.ownerLabel': 'Klasör sahibi',
+  'sharedSettings.owner': 'Sahip',
+  'sharedSettings.inviteBox': 'Davet kutusu',
+  'sharedSettings.inviteDescription':
+    'E-posta adresiyle yeni bir üye ekleyin ve başlangıç rolünü seçin.',
+  'sharedSettings.memberOnlyDescription':
+    'Üyeler notu ve görevleri düzenleyebilir; davet ve rol yönetimi yalnızca yöneticilere açıktır.',
+  'sharedSettings.emailPlaceholder': 'ornek@eposta.com',
+  'sharedSettings.emailLabel': 'Davet edilecek e-posta',
+  'sharedSettings.roleLabel': 'Üye rolü',
+  'sharedSettings.invite': 'Davet et',
+  'sharedSettings.memberLimit': 'Bu klasör en fazla {max} kişiyle paylaşılabilir.',
+  'sharedSettings.members': 'Klasör üyeleri',
+  'sharedSettings.removeMember': '{email} kullanıcısını kaldır',
+  'sharedSettings.deleteFolder': 'Paylaşımlı klasörü sil',
+  'sharedSettings.deleteFolderDescription':
+    'Klasör, içindeki not ve görevlerle birlikte kalıcı olarak silinir.',
+  'sharedSettings.deleteConfirmTitle': 'Paylaşımlı klasör silinsin mi?',
+  'sharedSettings.deleteConfirmDescription':
+    'Bu klasördeki not, görevler ve tüm üye erişimleri kalıcı olarak kaldırılacak.',
+
+  // note search
+  'search.open': 'Notlarda ara',
+  'search.title': 'Notlarda ara',
+  'search.description':
+    'Kendi notlarınız ve paylaşımlı klasörleriniz arasında hızlıca arama yapın.',
+  'search.placeholder': 'Başlık, içerik veya etiket yazın...',
+  'search.startHint': 'Aramak istediğiniz kelimeyi yazmaya başlayın.',
+  'search.noResults': 'Bu aramayla eşleşen bir not bulunamadı.',
+  'search.localNote': 'Kişisel not',
+  'search.sharedFolder': 'Paylaşımlı klasör',
+  'search.emptyNote': 'İçerik henüz boş',
+  'search.line': 'Satır {line}',
+  'search.inTitle': 'Başlık',
+  'search.inTag': 'Etiket',
 
   // sync status
   'syncStatus.offline': 'Çevrimdışı',
@@ -282,6 +346,7 @@ const tr: Dict = {
   'sharedNotes.errorMaxCollaborators': 'En fazla {max} kişi davet edebilirsiniz',
   'sharedNotes.errorInviteFailed': 'Davet gönderilemedi',
   'sharedNotes.errorRemoveFailed': 'Kaldırılamadı',
+  'sharedNotes.errorRoleFailed': 'Rol güncellenemedi',
   'sharedNotes.errorDeleteFailed': 'Silinemedi',
 }
 
@@ -289,6 +354,7 @@ const en: Dict = {
   'common.cancel': 'Cancel',
   'common.create': 'Create',
   'common.save': 'Save',
+  'common.delete': 'Delete',
   'common.notesTab': 'Notes',
   'common.tasksTab': 'Tasks',
 
@@ -297,17 +363,26 @@ const en: Dict = {
   'sidebar.sharedNotes': 'Shared Notes',
   'sidebar.expandSharedNotes': 'Expand shared notes',
   'sidebar.collapseSharedNotes': 'Collapse shared notes',
-  'sidebar.addSharedNote': 'New shared note',
+  'sidebar.addSharedNote': 'New shared folder',
+  'sidebar.expandSharedFolder': 'Expand shared folder',
+  'sidebar.collapseSharedFolder': 'Collapse shared folder',
+  'sidebar.addNoteToSharedFolder': 'Add a note to the shared folder',
+  'sidebar.noSharedFolderNotes': '+ Create the first note',
+  'sidebar.deleteSharedDocumentTitle': 'Delete shared note?',
+  'sidebar.deleteSharedDocumentConfirm':
+    'The “{name}” note and its tasks will be permanently deleted.',
   'sidebar.signInToSeeShared': 'Sign in to see your shared notes here',
-  'sidebar.noSharedNotes': 'No shared notes yet',
-  'sidebar.untitledSharedNote': 'Untitled Note',
+  'sidebar.noSharedNotes': 'No shared folders yet',
+  'sidebar.untitledSharedNote': 'Untitled Folder',
   'sidebar.deleteNote': 'Delete note',
   'sidebar.deleteSharedNoteConfirm': 'Delete this shared note?',
   'sidebar.expandGroup': 'Expand group',
   'sidebar.collapseGroup': 'Collapse group',
   'sidebar.addNoteToGroup': 'Add note to group',
   'sidebar.deleteGroup': 'Delete group',
-  'sidebar.deleteGroupConfirm': 'Delete this group along with all its notes and tasks?',
+  'sidebar.deleteGroupTitle': 'Delete group?',
+  'sidebar.deleteGroupConfirm':
+    'The “{name}” group and all of its notes and tasks will be permanently deleted.',
   'sidebar.noGroups': 'No groups yet',
   'sidebar.noNotes': 'No notes yet',
   'sidebar.untitledNote': 'Untitled note',
@@ -319,10 +394,12 @@ const en: Dict = {
   'sidebar.groupNamePlaceholder': 'Group name',
 
   'mainPanel.selectGroup': 'Select a group on the left to get started',
+  'workspace.openMenu': 'Open menu',
+  'workspace.navigation': 'Notistan navigation',
 
   'landing.homeAria': 'Notistan home page',
   'landing.languageLabel': 'Select language',
-  'landing.openApp': 'Sign In',
+  'landing.openApp': 'Open Notistan',
   'landing.developer': 'Developer',
   'landing.heroEyebrow': 'A calm space for your thoughts',
   'landing.heroTitle': 'Organize everything on your mind in one place.',
@@ -380,6 +457,7 @@ const en: Dict = {
   'settings.dangerZone': 'Danger Zone',
   'settings.deleteAccountConfirm':
     'Are you sure you want to permanently delete your account and all your cloud data? This cannot be undone.',
+  'settings.deleteAccountTitle': 'Permanently delete account?',
   'settings.deleteAccount': 'Delete My Account',
   'settings.deleting': 'Deleting...',
   'settings.deleteAccountNote': 'Your account and all your cloud data will be permanently deleted.',
@@ -490,6 +568,7 @@ const en: Dict = {
   'kanbanCard.timedOut': 'Timed Out',
 
   'todoDetail.description': 'Task details and subtasks',
+  'todoDetail.status': 'Status',
   'todoDetail.coverPhoto': 'Cover Photo',
   'todoDetail.removeCoverAria': 'Remove cover photo',
   'todoDetail.addCoverPhoto': 'Add Cover Photo',
@@ -517,13 +596,60 @@ const en: Dict = {
   'sharedEditor.notConfigured':
     'Shared notes require cloud sync to be configured (VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY).',
   'sharedEditor.signInPrompt': 'Sign in to use shared notes',
-  'sharedEditor.selectNotePrompt': 'Select a shared note on the left or create a new one',
-  'sharedEditor.label': 'Shared Note',
+  'sharedEditor.selectNotePrompt': 'Select a shared folder on the left or create a new one',
+  'sharedEditor.selectDocumentPrompt':
+    'Select a note on the left, or create one with the + button beside the folder.',
+  'sharedEditor.label': 'Shared Folder',
   'sharedEditor.saving': 'Saving',
   'sharedEditor.deleteNoteAria': 'Delete note',
   'sharedEditor.removeCollaboratorAria': 'Remove {email}',
   'sharedEditor.invitePlaceholder': 'Invite by email',
   'sharedEditor.inviteAria': 'Invite',
+
+  'sharedSettings.settings': 'Folder settings',
+  'sharedSettings.open': 'Open settings for the “{title}” folder',
+  'sharedSettings.description':
+    'Manage the members, roles, and access for this shared folder.',
+  'sharedSettings.folderName': 'Folder name',
+  'sharedSettings.folderNameDescription':
+    'This name identifies the folder in every member’s sidebar.',
+  'sharedSettings.memberCount': '{count} people',
+  'sharedSettings.role.manager': 'Manager',
+  'sharedSettings.role.member': 'Member',
+  'sharedSettings.ownerLabel': 'Folder owner',
+  'sharedSettings.owner': 'Owner',
+  'sharedSettings.inviteBox': 'Invitation box',
+  'sharedSettings.inviteDescription':
+    'Add someone by email and choose their initial role.',
+  'sharedSettings.memberOnlyDescription':
+    'Members can edit notes and tasks; invitations and role management are available to managers only.',
+  'sharedSettings.emailPlaceholder': 'name@example.com',
+  'sharedSettings.emailLabel': 'Email to invite',
+  'sharedSettings.roleLabel': 'Member role',
+  'sharedSettings.invite': 'Invite',
+  'sharedSettings.memberLimit': 'This folder can be shared with up to {max} people.',
+  'sharedSettings.members': 'Folder members',
+  'sharedSettings.removeMember': 'Remove {email}',
+  'sharedSettings.deleteFolder': 'Delete shared folder',
+  'sharedSettings.deleteFolderDescription':
+    'The folder and all of its notes and tasks will be permanently deleted.',
+  'sharedSettings.deleteConfirmTitle': 'Delete shared folder?',
+  'sharedSettings.deleteConfirmDescription':
+    'The note, tasks, and all member access in this folder will be permanently removed.',
+
+  'search.open': 'Search notes',
+  'search.title': 'Search notes',
+  'search.description':
+    'Quickly search across your personal notes and shared folders.',
+  'search.placeholder': 'Type a title, content, or tag...',
+  'search.startHint': 'Start typing the word you want to find.',
+  'search.noResults': 'No notes match this search.',
+  'search.localNote': 'Personal note',
+  'search.sharedFolder': 'Shared folder',
+  'search.emptyNote': 'No content yet',
+  'search.line': 'Line {line}',
+  'search.inTitle': 'Title',
+  'search.inTag': 'Tag',
 
   'syncStatus.offline': 'Offline',
   'syncStatus.syncing': 'Syncing...',
@@ -538,6 +664,7 @@ const en: Dict = {
   'sharedNotes.errorMaxCollaborators': 'You can invite up to {max} people',
   'sharedNotes.errorInviteFailed': "Couldn't send invite",
   'sharedNotes.errorRemoveFailed': "Couldn't remove",
+  'sharedNotes.errorRoleFailed': "Couldn't update role",
   'sharedNotes.errorDeleteFailed': "Couldn't delete",
 }
 
@@ -545,6 +672,7 @@ const es: Dict = {
   'common.cancel': 'Cancelar',
   'common.create': 'Crear',
   'common.save': 'Guardar',
+  'common.delete': 'Eliminar',
   'common.notesTab': 'Notas',
   'common.tasksTab': 'Tareas',
 
@@ -553,17 +681,26 @@ const es: Dict = {
   'sidebar.sharedNotes': 'Notas Compartidas',
   'sidebar.expandSharedNotes': 'Expandir notas compartidas',
   'sidebar.collapseSharedNotes': 'Contraer notas compartidas',
-  'sidebar.addSharedNote': 'Nueva nota compartida',
+  'sidebar.addSharedNote': 'Nueva carpeta compartida',
+  'sidebar.expandSharedFolder': 'Expandir carpeta compartida',
+  'sidebar.collapseSharedFolder': 'Contraer carpeta compartida',
+  'sidebar.addNoteToSharedFolder': 'Añadir una nota a la carpeta compartida',
+  'sidebar.noSharedFolderNotes': '+ Crear la primera nota',
+  'sidebar.deleteSharedDocumentTitle': '¿Eliminar la nota compartida?',
+  'sidebar.deleteSharedDocumentConfirm':
+    'La nota “{name}” y sus tareas se eliminarán permanentemente.',
   'sidebar.signInToSeeShared': 'Inicia sesión para ver aquí tus notas compartidas',
-  'sidebar.noSharedNotes': 'Aún no hay notas compartidas',
-  'sidebar.untitledSharedNote': 'Nota sin título',
+  'sidebar.noSharedNotes': 'Aún no hay carpetas compartidas',
+  'sidebar.untitledSharedNote': 'Carpeta sin título',
   'sidebar.deleteNote': 'Eliminar nota',
   'sidebar.deleteSharedNoteConfirm': '¿Eliminar esta nota compartida?',
   'sidebar.expandGroup': 'Expandir grupo',
   'sidebar.collapseGroup': 'Contraer grupo',
   'sidebar.addNoteToGroup': 'Añadir nota al grupo',
   'sidebar.deleteGroup': 'Eliminar grupo',
-  'sidebar.deleteGroupConfirm': '¿Eliminar este grupo junto con todas sus notas y tareas?',
+  'sidebar.deleteGroupTitle': '¿Eliminar el grupo?',
+  'sidebar.deleteGroupConfirm':
+    'El grupo “{name}” y todas sus notas y tareas se eliminarán permanentemente.',
   'sidebar.noGroups': 'Aún no hay grupos',
   'sidebar.noNotes': 'Aún no hay notas',
   'sidebar.untitledNote': 'Nota sin título',
@@ -575,10 +712,12 @@ const es: Dict = {
   'sidebar.groupNamePlaceholder': 'Nombre del grupo',
 
   'mainPanel.selectGroup': 'Selecciona un grupo a la izquierda para empezar',
+  'workspace.openMenu': 'Abrir menú',
+  'workspace.navigation': 'Navegación de Notistan',
 
   'landing.homeAria': 'Página principal de Notistan',
   'landing.languageLabel': 'Seleccionar idioma',
-  'landing.openApp': 'Iniciar sesión',
+  'landing.openApp': 'Abrir Notistan',
   'landing.developer': 'Desarrollador',
   'landing.heroEyebrow': 'Un espacio tranquilo para tus ideas',
   'landing.heroTitle': 'Organiza todo lo que tienes en mente en un solo lugar.',
@@ -638,6 +777,7 @@ const es: Dict = {
   'settings.dangerZone': 'Zona de peligro',
   'settings.deleteAccountConfirm':
     '¿Seguro que quieres eliminar permanentemente tu cuenta y todos tus datos en la nube? Esta acción no se puede deshacer.',
+  'settings.deleteAccountTitle': '¿Eliminar la cuenta permanentemente?',
   'settings.deleteAccount': 'Eliminar mi cuenta',
   'settings.deleting': 'Eliminando...',
   'settings.deleteAccountNote':
@@ -751,6 +891,7 @@ const es: Dict = {
   'kanbanCard.timedOut': 'Tiempo agotado',
 
   'todoDetail.description': 'Detalles de la tarea y subtareas',
+  'todoDetail.status': 'Estado',
   'todoDetail.coverPhoto': 'Foto de portada',
   'todoDetail.removeCoverAria': 'Quitar foto de portada',
   'todoDetail.addCoverPhoto': 'Añadir foto de portada',
@@ -779,13 +920,61 @@ const es: Dict = {
   'sharedEditor.notConfigured':
     'Las notas compartidas requieren que la sincronización en la nube esté configurada (VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY).',
   'sharedEditor.signInPrompt': 'Inicia sesión para usar notas compartidas',
-  'sharedEditor.selectNotePrompt': 'Selecciona una nota compartida a la izquierda o crea una nueva',
-  'sharedEditor.label': 'Nota Compartida',
+  'sharedEditor.selectNotePrompt':
+    'Selecciona una carpeta compartida a la izquierda o crea una nueva',
+  'sharedEditor.selectDocumentPrompt':
+    'Selecciona una nota a la izquierda o créala con el botón + junto a la carpeta.',
+  'sharedEditor.label': 'Carpeta Compartida',
   'sharedEditor.saving': 'Guardando',
   'sharedEditor.deleteNoteAria': 'Eliminar nota',
   'sharedEditor.removeCollaboratorAria': 'Quitar a {email}',
   'sharedEditor.invitePlaceholder': 'Invitar por correo',
   'sharedEditor.inviteAria': 'Invitar',
+
+  'sharedSettings.settings': 'Ajustes de la carpeta',
+  'sharedSettings.open': 'Abrir los ajustes de la carpeta “{title}”',
+  'sharedSettings.description':
+    'Gestiona los miembros, roles y accesos de esta carpeta compartida.',
+  'sharedSettings.folderName': 'Nombre de la carpeta',
+  'sharedSettings.folderNameDescription':
+    'Este nombre identifica la carpeta en el panel lateral de todos los miembros.',
+  'sharedSettings.memberCount': '{count} personas',
+  'sharedSettings.role.manager': 'Administrador',
+  'sharedSettings.role.member': 'Miembro',
+  'sharedSettings.ownerLabel': 'Propietario de la carpeta',
+  'sharedSettings.owner': 'Propietario',
+  'sharedSettings.inviteBox': 'Buzón de invitaciones',
+  'sharedSettings.inviteDescription':
+    'Añade a alguien por correo electrónico y elige su rol inicial.',
+  'sharedSettings.memberOnlyDescription':
+    'Los miembros pueden editar notas y tareas; solo los administradores pueden gestionar invitaciones y roles.',
+  'sharedSettings.emailPlaceholder': 'nombre@ejemplo.com',
+  'sharedSettings.emailLabel': 'Correo electrónico para invitar',
+  'sharedSettings.roleLabel': 'Rol del miembro',
+  'sharedSettings.invite': 'Invitar',
+  'sharedSettings.memberLimit': 'Esta carpeta puede compartirse con hasta {max} personas.',
+  'sharedSettings.members': 'Miembros de la carpeta',
+  'sharedSettings.removeMember': 'Quitar a {email}',
+  'sharedSettings.deleteFolder': 'Eliminar carpeta compartida',
+  'sharedSettings.deleteFolderDescription':
+    'La carpeta y todas sus notas y tareas se eliminarán permanentemente.',
+  'sharedSettings.deleteConfirmTitle': '¿Eliminar la carpeta compartida?',
+  'sharedSettings.deleteConfirmDescription':
+    'La nota, las tareas y todos los accesos de los miembros se eliminarán permanentemente.',
+
+  'search.open': 'Buscar notas',
+  'search.title': 'Buscar notas',
+  'search.description':
+    'Busca rápidamente entre tus notas personales y carpetas compartidas.',
+  'search.placeholder': 'Escribe un título, contenido o etiqueta...',
+  'search.startHint': 'Empieza a escribir la palabra que quieres buscar.',
+  'search.noResults': 'No hay notas que coincidan con esta búsqueda.',
+  'search.localNote': 'Nota personal',
+  'search.sharedFolder': 'Carpeta compartida',
+  'search.emptyNote': 'Aún no hay contenido',
+  'search.line': 'Línea {line}',
+  'search.inTitle': 'Título',
+  'search.inTag': 'Etiqueta',
 
   'syncStatus.offline': 'Sin conexión',
   'syncStatus.syncing': 'Sincronizando...',
@@ -800,6 +989,7 @@ const es: Dict = {
   'sharedNotes.errorMaxCollaborators': 'Puedes invitar hasta {max} personas',
   'sharedNotes.errorInviteFailed': 'No se pudo enviar la invitación',
   'sharedNotes.errorRemoveFailed': 'No se pudo quitar',
+  'sharedNotes.errorRoleFailed': 'No se pudo actualizar el rol',
   'sharedNotes.errorDeleteFailed': 'No se pudo eliminar',
 }
 

@@ -42,8 +42,8 @@ export function FilteredView({ tag }: FilteredViewProps) {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden animate-in fade-in duration-150">
-      <div className="flex items-center justify-between px-4 py-3">
-        <h1 className="line-clamp-1 text-sm font-semibold">{t('filtered.title', { tag })}</h1>
+      <div className="flex min-h-14 items-center justify-between gap-2 px-3 py-2 sm:px-4 sm:py-3">
+        <h1 className="line-clamp-1 min-w-0 flex-1 text-sm font-semibold">{t('filtered.title', { tag })}</h1>
         <Button variant="ghost" size="sm" onClick={() => setActiveTagFilter(null)}>
           <X data-icon="inline-start" />
           {t('filtered.close')}
@@ -69,7 +69,7 @@ export function FilteredView({ tag }: FilteredViewProps) {
                       openNote(note.groupId, note.id)
                     }
                   }}
-                  className="flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 text-left transition-colors hover:bg-muted"
+                  className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 text-left transition-colors hover:bg-muted"
                 >
                   <FileText className="size-4 shrink-0 text-muted-foreground" />
                   <div className="flex min-w-0 flex-col">
@@ -97,7 +97,7 @@ export function FilteredView({ tag }: FilteredViewProps) {
               {matchingTodos.map((todo) => (
                 <div
                   key={todo.id}
-                  className="flex items-center gap-2 rounded-lg px-2.5 py-2 transition-colors hover:bg-muted"
+                  className="flex min-h-11 items-center gap-2 rounded-lg px-2.5 py-2 transition-colors hover:bg-muted"
                 >
                   <Checkbox
                     checked={todo.isCompleted}

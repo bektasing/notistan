@@ -78,7 +78,7 @@ export const KanbanCardVisual = forwardRef<HTMLDivElement, KanbanCardVisualProps
                 e.stopPropagation()
                 onDelete()
               }}
-              className="shrink-0 rounded-md p-1 text-muted-foreground opacity-0 hover:bg-destructive/10 hover:text-destructive group-hover:opacity-100"
+              className="flex size-11 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-destructive/10 hover:text-destructive sm:size-auto sm:p-1 sm:opacity-0 sm:group-hover:opacity-100"
             >
               <Trash2 className="size-3.5" />
             </button>

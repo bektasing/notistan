@@ -42,8 +42,8 @@ export function ResetPasswordScreen() {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-background">
-      <div className="flex w-full max-w-sm flex-col gap-6 px-6">
+    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-background px-4 py-16 sm:items-center sm:py-8">
+      <div className="flex w-full max-w-sm flex-col gap-6 sm:px-6">
         <div className="flex flex-col items-center gap-2 text-center">
           <div className="flex size-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
             <KeyRound className="size-5" />

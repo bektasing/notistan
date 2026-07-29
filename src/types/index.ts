@@ -36,13 +36,24 @@ export interface Todo {
   coverImage?: string;
 }
 
-export interface SharedNote {
+export type SharedNoteRole = 'manager' | 'member';
+
+export interface SharedFolderDocument {
   id: string;
   title: string;
   content: string;
+  todos: Todo[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface SharedNote {
+  id: string;
+  title: string;
   ownerId: string;
   collaborators: string[];
-  todos: Todo[];
+  memberRoles: Record<string, SharedNoteRole>;
+  documents: SharedFolderDocument[];
   createdAt: string;
   updatedAt: string;
 }

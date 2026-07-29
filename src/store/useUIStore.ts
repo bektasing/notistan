@@ -1,8 +1,18 @@
 import { create } from 'zustand'
 import { persist, createJSONStorage } from 'zustand/middleware'
 import type { Language } from '@/lib/i18n'
+import type { NoteSearchTargetArea } from '@/lib/note-search'
 
 export type AppSection = 'groups' | 'shared-notes'
+
+export interface SearchNavigationTarget {
+  noteId: string
+  area: NoteSearchTargetArea
+  query: string
+  occurrenceIndex: number
+  locale: string
+  requestId: string
+}
 
 interface UIState {
   activeView: 'notes' | 'todos'
@@ -19,6 +29,8 @@ interface UIState {
   setLanguage: (language: Language) => void
   autoSyncEnabled: boolean
   setAutoSyncEnabled: (enabled: boolean) => void
+  searchNavigationTarget: SearchNavigationTarget | null
+  setSearchNavigationTarget: (target: SearchNavigationTarget | null) => void
 }
 
 export const useUIStore = create<UIState>()(
@@ -39,6 +51,9 @@ export const useUIStore = create<UIState>()(
       setLanguage: (language) => set({ language }),
       autoSyncEnabled: true,
       setAutoSyncEnabled: (autoSyncEnabled) => set({ autoSyncEnabled }),
+      searchNavigationTarget: null,
+      setSearchNavigationTarget: (searchNavigationTarget) =>
+        set({ searchNavigationTarget }),
     }),
     {
       name: 'notistan-ui-storage',

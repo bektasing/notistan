@@ -41,7 +41,7 @@ export function MainPanel() {
 
   if (!activeGroupId || !group) {
     return (
-      <div className="flex flex-1 flex-col items-center justify-center gap-2 text-muted-foreground">
+      <div className="flex flex-1 flex-col items-center justify-center gap-2 p-4 text-center text-muted-foreground">
         <NotebookText className="size-8" />
         <p className="text-sm">{t('mainPanel.selectGroup')}</p>
       </div>
@@ -49,9 +49,9 @@ export function MainPanel() {
   }
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-hidden animate-in fade-in duration-150">
-      <div className="flex items-center justify-between px-4 py-3">
-        <h1 className="line-clamp-1 text-sm font-semibold">{group.name}</h1>
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden animate-in fade-in duration-150">
+      <div className="flex min-h-14 items-center justify-between gap-2 px-3 py-2 sm:px-4 sm:py-3">
+        <h1 className="line-clamp-1 min-w-0 flex-1 text-sm font-semibold">{group.name}</h1>
         <div className="flex items-center gap-1 rounded-lg bg-muted p-0.5">
           <Button
             variant={activeView === 'notes' ? 'default' : 'ghost'}

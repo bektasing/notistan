@@ -114,17 +114,17 @@ export function AuthScreen() {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-background">
+    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-background px-4 py-16 sm:items-center sm:py-8">
       <button
         type="button"
         aria-label={t('auth.close')}
         onClick={resetAndClose}
-        className="absolute top-4 right-4 rounded-md p-2 text-muted-foreground hover:bg-muted hover:text-foreground"
+        className="absolute top-3 right-3 flex size-11 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground sm:top-4 sm:right-4"
       >
         <X className="size-4" />
       </button>
 
-      <div className="flex w-full max-w-sm flex-col gap-6 px-6">
+      <div className="flex w-full max-w-sm flex-col gap-6 sm:px-6">
         <div className="flex flex-col items-center gap-2 text-center">
           <div className="flex size-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
             <CloudCheck className="size-5" />
@@ -272,7 +272,7 @@ export function AuthScreen() {
                   type="button"
                   aria-label={showPassword ? t('auth.hidePassword') : t('auth.showPassword')}
                   onClick={() => setShowPassword((v) => !v)}
-                  className="absolute top-1/2 right-2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                  className="absolute top-1/2 right-0 flex size-11 -translate-y-1/2 items-center justify-center text-muted-foreground hover:text-foreground sm:right-0 sm:size-8"
                 >
                   {showPassword ? <EyeOff className="size-3.5" /> : <Eye className="size-3.5" />}
                 </button>
@@ -286,7 +286,7 @@ export function AuthScreen() {
                     setResetSent(false)
                     setTab('forgot')
                   }}
-                  className="self-end text-xs text-muted-foreground hover:text-foreground hover:underline"
+                  className="flex min-h-11 items-center self-end text-xs text-muted-foreground hover:text-foreground hover:underline sm:min-h-0"
                 >
                   {t('auth.forgotPassword')}
                 </button>

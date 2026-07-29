@@ -17,6 +17,15 @@ import { useNow } from '@/hooks/use-now'
 import { useTranslation } from '@/hooks/use-translation'
 import { KanbanColumn } from '@/components/todo/KanbanColumn'
 import { KanbanCardVisual } from '@/components/todo/KanbanCard'
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
+import { cn } from '@/lib/utils'
 
 interface KanbanBoardProps {
   todos: Todo[]
@@ -42,6 +51,7 @@ export function KanbanBoard({ todos, actions, activeItemId, onOpenDetail }: Kanb
   const { t } = useTranslation()
 
   const [activeId, setActiveId] = useState<string | null>(null)
+  const [mobileStatus, setMobileStatus] = useState<TodoStatus>('todo')
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
@@ -93,32 +103,63 @@ export function KanbanBoard({ todos, actions, activeItemId, onOpenDetail }: Kanb
   }
 
   return (
-    <div className="flex flex-1 gap-3 overflow-x-auto p-4">
-      <DndContext
-        sensors={sensors}
-        collisionDetection={closestCorners}
-        onDragStart={handleDragStart}
-        onDragOver={handleDragOver}
-        onDragEnd={handleDragEnd}
-      >
-        {COLUMNS.map((column) => (
-          <KanbanColumn
-            key={column.status}
-            status={column.status}
-            title={t(column.titleKey)}
-            borderClass={column.borderClass}
-            todos={todos.filter((todo) => todo.status === column.status)}
-            now={now}
-            activeItemId={activeItemId}
-            showAddInput={column.status === 'todo'}
-            actions={actions}
-            onOpenDetail={onOpenDetail}
-          />
-        ))}
-        <DragOverlay>
-          {activeTodo ? <KanbanCardVisual todo={activeTodo} now={now} isOverlay /> : null}
-        </DragOverlay>
-      </DndContext>
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+      <div className="shrink-0 px-3 pt-3 md:hidden">
+        <Select
+          value={mobileStatus}
+          onValueChange={(value) => {
+            if (value) setMobileStatus(value as TodoStatus)
+          }}
+        >
+          <SelectTrigger className="w-full" aria-label={t('todoDetail.status')}>
+            <SelectValue>
+              {() => {
+                const column = COLUMNS.find((item) => item.status === mobileStatus)
+                const count = todos.filter((todo) => todo.status === mobileStatus).length
+                return `${column ? t(column.titleKey) : ''} (${count})`
+              }}
+            </SelectValue>
+          </SelectTrigger>
+          <SelectContent>
+            <SelectGroup>
+              {COLUMNS.map((column) => (
+                <SelectItem key={column.status} value={column.status}>
+                  {t(column.titleKey)} ({todos.filter((todo) => todo.status === column.status).length})
+                </SelectItem>
+              ))}
+            </SelectGroup>
+          </SelectContent>
+        </Select>
+      </div>
+
+      <div className="flex min-h-0 min-w-0 flex-1 gap-3 overflow-x-auto p-3 sm:p-4">
+        <DndContext
+          sensors={sensors}
+          collisionDetection={closestCorners}
+          onDragStart={handleDragStart}
+          onDragOver={handleDragOver}
+          onDragEnd={handleDragEnd}
+        >
+          {COLUMNS.map((column) => (
+            <KanbanColumn
+              key={column.status}
+              status={column.status}
+              title={t(column.titleKey)}
+              borderClass={column.borderClass}
+              todos={todos.filter((todo) => todo.status === column.status)}
+              now={now}
+              activeItemId={activeItemId}
+              showAddInput={column.status === 'todo'}
+              actions={actions}
+              onOpenDetail={onOpenDetail}
+              className={cn(column.status !== mobileStatus && 'hidden md:flex')}
+            />
+          ))}
+          <DragOverlay>
+            {activeTodo ? <KanbanCardVisual todo={activeTodo} now={now} isOverlay /> : null}
+          </DragOverlay>
+        </DndContext>
+      </div>
     </div>
   )
 }

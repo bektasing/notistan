@@ -3,6 +3,7 @@ import { FileText, ListTodo } from 'lucide-react'
 
 import type { Note, Todo } from '@/types'
 import { useStore } from '@/store/useStore'
+import { useSharedNotesStore } from '@/store/useSharedNotesStore'
 import { useUIStore } from '@/store/useUIStore'
 import { useTranslation } from '@/hooks/use-translation'
 import {
@@ -23,7 +24,10 @@ export function CommandPalette() {
   const todos = useStore((s) => s.todos)
   const setActiveGroup = useStore((s) => s.setActiveGroup)
   const setActiveItem = useStore((s) => s.setActiveItem)
+  const selectSharedNote = useSharedNotesStore((s) => s.selectNote)
   const setActiveView = useUIStore((s) => s.setActiveView)
+  const setActiveSection = useUIStore((s) => s.setActiveSection)
+  const setActiveTagFilter = useUIStore((s) => s.setActiveTagFilter)
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -37,6 +41,9 @@ export function CommandPalette() {
   }, [])
 
   const handleSelectNote = (note: Note) => {
+    selectSharedNote(null)
+    setActiveSection('groups')
+    setActiveTagFilter(null)
     setActiveGroup(note.groupId)
     setActiveView('notes')
     setActiveItem(note.id)
@@ -44,6 +51,9 @@ export function CommandPalette() {
   }
 
   const handleSelectTodo = (todo: Todo) => {
+    selectSharedNote(null)
+    setActiveSection('groups')
+    setActiveTagFilter(null)
     setActiveGroup(todo.groupId)
     setActiveView('todos')
     setActiveItem(todo.id)

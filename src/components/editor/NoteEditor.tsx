@@ -11,7 +11,9 @@ import { useAuthStore } from '@/store/useAuthStore'
 import { uploadImage } from '@/lib/image-upload'
 import { useDebouncedCallback } from '@/hooks/use-debounced-callback'
 import { useTranslation } from '@/hooks/use-translation'
+import { findSearchableTextRange, normalizeSearchText } from '@/lib/note-search'
 import { cn } from '@/lib/utils'
+import { useUIStore } from '@/store/useUIStore'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { ScrollArea } from '@/components/ui/scroll-area'
@@ -80,6 +82,13 @@ export function NoteEditor({ note, actions }: NoteEditorProps) {
   const session = useAuthStore((s) => s.session)
   const contentRef = useRef<HTMLDivElement>(null)
   const titleInputRef = useRef<HTMLInputElement>(null)
+  const editorBodyRef = useRef<HTMLDivElement>(null)
+  const searchNavigationTarget = useUIStore(
+    (state) => state.searchNavigationTarget,
+  )
+  const setSearchNavigationTarget = useUIStore(
+    (state) => state.setSearchNavigationTarget,
+  )
   const [title, setTitle] = useState(note?.title ?? '')
   const [inTable, setInTable] = useState(false)
   const [imageDialogOpen, setImageDialogOpen] = useState(false)
@@ -126,6 +135,65 @@ export function NoteEditor({ note, actions }: NoteEditorProps) {
     setTitle(note.title)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- title-only sync, id changes are handled above
   }, [note?.title])
+
+  useEffect(() => {
+    const target = searchNavigationTarget
+    if (!note || !target || target.noteId !== note.id) return
+
+    const frame = window.requestAnimationFrame(() => {
+      if (target.area === 'title') {
+        const input = titleInputRef.current
+        if (input) {
+          const normalizedTitle = normalizeSearchText(input.value, target.locale)
+          const normalizedQuery = normalizeSearchText(
+            target.query.trim(),
+            target.locale,
+          )
+          const offset = normalizedTitle.indexOf(normalizedQuery)
+          input.focus({ preventScroll: true })
+          if (offset >= 0) {
+            input.setSelectionRange(offset, offset + target.query.trim().length)
+          }
+          input.scrollIntoView({ behavior: 'smooth', block: 'center' })
+        }
+      } else {
+        const root =
+          target.area === 'tag'
+            ? editorBodyRef.current?.querySelector<HTMLElement>('[data-note-tags]') ??
+              null
+            : contentRef.current
+        const range = root
+          ? findSearchableTextRange(
+              root,
+              target.query,
+              target.occurrenceIndex,
+              target.locale,
+            )
+          : null
+
+        if (range && root) {
+          if (target.area === 'content') {
+            contentRef.current?.focus({ preventScroll: true })
+          }
+
+          const selection = window.getSelection()
+          selection?.removeAllRanges()
+          selection?.addRange(range)
+
+          const matchElement =
+            range.startContainer.parentElement &&
+            root.contains(range.startContainer.parentElement)
+              ? range.startContainer.parentElement
+              : root
+          matchElement.scrollIntoView({ behavior: 'smooth', block: 'center' })
+        }
+      }
+
+      setSearchNavigationTarget(null)
+    })
+
+    return () => window.cancelAnimationFrame(frame)
+  }, [note, searchNavigationTarget, setSearchNavigationTarget])
 
   useEffect(() => {
     const handleSelectionChange = () => {
@@ -288,7 +356,7 @@ export function NoteEditor({ note, actions }: NoteEditorProps) {
 
   if (!note) {
     return (
-      <div className="flex flex-1 flex-col items-center justify-center gap-2 text-muted-foreground">
+      <div className="flex flex-1 flex-col items-center justify-center gap-2 p-4 text-center text-muted-foreground">
         <NotebookPen className="size-8" />
         <p className="text-sm">{t('editor.selectOrCreate')}</p>
       </div>
@@ -330,13 +398,16 @@ export function NoteEditor({ note, actions }: NoteEditorProps) {
         />
       )}
       <ScrollArea className="min-h-0 flex-1">
-        <div className="mx-auto max-w-2xl px-8 py-6">
+        <div
+          ref={editorBodyRef}
+          className="mx-auto max-w-2xl px-4 py-4 sm:px-8 sm:py-6"
+        >
           <input
             ref={titleInputRef}
             value={title}
             onChange={(e) => handleTitleChange(e.target.value)}
             placeholder={t('editor.titlePlaceholder')}
-            className="mb-4 w-full bg-transparent text-2xl font-semibold text-foreground outline-none placeholder:text-muted-foreground"
+            className="mb-4 min-h-11 w-full bg-transparent text-xl font-semibold text-foreground outline-none placeholder:text-muted-foreground sm:min-h-0 sm:text-2xl"
           />
           {actions.addTag && actions.removeTag && (
             <TagBar

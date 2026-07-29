@@ -1,16 +1,13 @@
 import { useEffect, useState } from 'react'
-import { LoaderCircle, Trash2, UserPlus, Users2, X } from 'lucide-react'
+import { FilePlus2, FolderLock, LoaderCircle, Users2 } from 'lucide-react'
 
 import type { TodoActions } from '@/types'
 import { useAuthStore } from '@/store/useAuthStore'
 import { useUIStore } from '@/store/useUIStore'
 import { useSharedNotesStore } from '@/store/useSharedNotesStore'
 import { useTranslation } from '@/hooks/use-translation'
-import { MAX_COLLABORATORS } from '@/lib/shared-notes'
 import { isSupabaseConfigured } from '@/lib/supabase'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Badge } from '@/components/ui/badge'
 import { Separator } from '@/components/ui/separator'
 import { NoteEditor } from '@/components/editor/NoteEditor'
 import { TodoModule } from '@/components/todo/TodoModule'
@@ -25,14 +22,12 @@ export function SharedNoteEditor() {
   const notes = useSharedNotesStore((s) => s.notes)
   const error = useSharedNotesStore((s) => s.error)
   const activeNoteId = useSharedNotesStore((s) => s.activeNoteId)
+  const activeDocumentId = useSharedNotesStore((s) => s.activeDocumentId)
   const activeContent = useSharedNotesStore((s) => s.activeContent)
   const activeTodos = useSharedNotesStore((s) => s.activeTodos)
   const saving = useSharedNotesStore((s) => s.saving)
   const updateActiveContent = useSharedNotesStore((s) => s.updateActiveContent)
   const renameActiveNote = useSharedNotesStore((s) => s.renameActiveNote)
-  const inviteCollaborator = useSharedNotesStore((s) => s.inviteCollaborator)
-  const removeCollaborator = useSharedNotesStore((s) => s.removeCollaborator)
-  const deleteNote = useSharedNotesStore((s) => s.deleteNote)
   const addTodo = useSharedNotesStore((s) => s.addTodo)
   const deleteTodo = useSharedNotesStore((s) => s.deleteTodo)
   const moveTodoStatus = useSharedNotesStore((s) => s.moveTodoStatus)
@@ -43,11 +38,11 @@ export function SharedNoteEditor() {
   const updateTodoDetails = useSharedNotesStore((s) => s.updateTodoDetails)
   const setTodoCoverImage = useSharedNotesStore((s) => s.setTodoCoverImage)
 
-  const [inviteEmail, setInviteEmail] = useState('')
   const [tab, setTab] = useState<ShareTab>('notes')
 
-  const activeNote = notes.find((n) => n.id === activeNoteId) ?? null
-  const isOwner = Boolean(session && activeNote && activeNote.ownerId === session.user.id)
+  const activeFolder = notes.find((note) => note.id === activeNoteId) ?? null
+  const activeDocument =
+    activeFolder?.documents.find((document) => document.id === activeDocumentId) ?? null
 
   const todoActions: TodoActions = {
     addTodo,
@@ -63,7 +58,7 @@ export function SharedNoteEditor() {
 
   useEffect(() => {
     setTab('notes')
-  }, [activeNote?.id])
+  }, [activeDocument?.id])
 
   if (!isSupabaseConfigured) {
     return (
@@ -86,30 +81,40 @@ export function SharedNoteEditor() {
     )
   }
 
-  if (!activeNote) {
+  if (!activeFolder) {
     return (
-      <div className="flex flex-1 flex-col items-center justify-center gap-2 text-muted-foreground">
+      <div className="flex flex-1 flex-col items-center justify-center gap-2 p-4 text-center text-muted-foreground">
         <Users2 className="size-8" />
         <p className="text-sm">{t('sharedEditor.selectNotePrompt')}</p>
       </div>
     )
   }
 
-  const handleInvite = () => {
-    const trimmed = inviteEmail.trim()
-    if (!trimmed) return
-    void inviteCollaborator(trimmed)
-    setInviteEmail('')
+  if (!activeDocument) {
+    return (
+      <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center text-muted-foreground">
+        <div className="relative flex size-14 items-center justify-center rounded-2xl border bg-muted/30">
+          <FolderLock className="size-6" />
+          <FilePlus2 className="absolute -right-1 -bottom-1 size-5 rounded-full bg-background p-0.5 text-foreground" />
+        </div>
+        <div className="max-w-sm">
+          <p className="text-sm font-medium text-foreground">{activeFolder.title}</p>
+          <p className="mt-1 text-sm leading-6">{t('sharedEditor.selectDocumentPrompt')}</p>
+        </div>
+      </div>
+    )
   }
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-hidden animate-in fade-in duration-150">
-      <div className="flex items-center justify-between gap-3 px-4 py-3">
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden animate-in fade-in duration-150">
+      <div className="flex flex-col items-stretch gap-2 px-3 py-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:px-4 sm:py-3">
         <span className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
           <Users2 className="size-3.5" />
-          {t('sharedEditor.label')}
+          <span className="truncate">
+            {t('sharedEditor.label')} · {activeFolder.title}
+          </span>
         </span>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 sm:justify-end sm:gap-3">
           <div className="flex items-center gap-1 rounded-lg bg-muted p-0.5">
             <Button
               variant={tab === 'notes' ? 'default' : 'ghost'}
@@ -132,76 +137,23 @@ export function SharedNoteEditor() {
               {t('sharedEditor.saving')}
             </span>
           )}
-          {isOwner && (
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              aria-label={t('sharedEditor.deleteNoteAria')}
-              onClick={() => {
-                if (window.confirm(t('sidebar.deleteSharedNoteConfirm'))) {
-                  void deleteNote(activeNote.id)
-                }
-              }}
-            >
-              <Trash2 className="size-4 text-destructive" />
-            </Button>
-          )}
         </div>
       </div>
       <Separator />
-
-      <div className="flex flex-wrap items-center justify-end gap-1.5 px-4 py-2.5">
-        {activeNote.collaborators.map((email) => (
-          <Badge key={email} variant="secondary" className="gap-1">
-            {email}
-            {isOwner && (
-              <button
-                type="button"
-                aria-label={t('sharedEditor.removeCollaboratorAria', { email })}
-                onClick={() => void removeCollaborator(email)}
-                className="ml-0.5"
-              >
-                <X className="size-3" />
-              </button>
-            )}
-          </Badge>
-        ))}
-        {isOwner && activeNote.collaborators.length < MAX_COLLABORATORS && (
-          <div className="flex items-center gap-1">
-            <Input
-              value={inviteEmail}
-              onChange={(e) => setInviteEmail(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') {
-                  e.preventDefault()
-                  handleInvite()
-                }
-              }}
-              placeholder={t('sharedEditor.invitePlaceholder')}
-              className="h-7 w-44 text-xs"
-            />
-            <Button
-              variant="secondary"
-              size="icon-sm"
-              aria-label={t('sharedEditor.inviteAria')}
-              onClick={handleInvite}
-            >
-              <UserPlus className="size-3.5" />
-            </Button>
-          </div>
-        )}
-      </div>
       {error && <p className="px-4 pb-2 text-xs text-destructive">{error}</p>}
-      <Separator />
 
       {tab === 'notes' ? (
         <div key="notes" className="flex min-h-0 flex-1 animate-in fade-in duration-150">
           <NoteEditor
-            note={{ id: activeNote.id, title: activeNote.title, content: activeContent }}
+            note={{
+              id: activeDocument.id,
+              title: activeDocument.title,
+              content: activeContent,
+            }}
             actions={{
               updateContent: (_id, content, title) => {
                 updateActiveContent(content)
-                if (title !== activeNote.title) void renameActiveNote(title)
+                if (title !== activeDocument.title) void renameActiveNote(title)
               },
               debounceMs: 0,
             }}

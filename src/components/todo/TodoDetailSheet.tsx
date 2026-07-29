@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { ImagePlus, LoaderCircle, Plus, Trash2, X } from 'lucide-react'
 
-import type { Todo, TodoActions } from '@/types'
+import type { Todo, TodoActions, TodoStatus } from '@/types'
 import { useAuthStore } from '@/store/useAuthStore'
 import { uploadImage } from '@/lib/image-upload'
 import { useDebouncedCallback } from '@/hooks/use-debounced-callback'
@@ -18,6 +18,14 @@ import { Textarea } from '@/components/ui/textarea'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import { cn } from '@/lib/utils'
 
 interface TodoDetailSheetProps {
@@ -25,6 +33,12 @@ interface TodoDetailSheetProps {
   onClose: () => void
   actions: TodoActions
 }
+
+const TODO_STATUSES: Array<{ value: TodoStatus; labelKey: string }> = [
+  { value: 'todo', labelKey: 'kanban.columnTodo' },
+  { value: 'in-progress', labelKey: 'kanban.columnInProgress' },
+  { value: 'done', labelKey: 'kanban.columnDone' },
+]
 
 export function TodoDetailSheet({ todo, onClose, actions }: TodoDetailSheetProps) {
   const { t } = useTranslation()
@@ -91,7 +105,7 @@ export function TodoDetailSheet({ todo, onClose, actions }: TodoDetailSheetProps
 
   return (
     <Sheet open={Boolean(todo)} onOpenChange={(open) => !open && onClose()}>
-      <SheetContent className="flex w-full flex-col gap-4 overflow-y-auto sm:max-w-md">
+      <SheetContent className="flex w-full flex-col gap-4 overflow-y-auto pb-[max(1rem,env(safe-area-inset-bottom))] sm:max-w-md">
         {todo && (
           <>
             <SheetHeader>
@@ -102,6 +116,36 @@ export function TodoDetailSheet({ todo, onClose, actions }: TodoDetailSheetProps
             </SheetHeader>
 
             <div className="flex flex-col gap-4 px-4">
+              <div className="flex flex-col gap-2">
+                <h4 className="text-sm font-medium">{t('todoDetail.status')}</h4>
+                <Select
+                  value={todo.status}
+                  onValueChange={(value) => {
+                    if (value) actions.moveTodoStatus(todo.id, value as TodoStatus)
+                  }}
+                >
+                  <SelectTrigger className="w-full">
+                    <SelectValue>
+                      {() =>
+                        t(
+                          TODO_STATUSES.find((status) => status.value === todo.status)
+                            ?.labelKey ?? 'kanban.columnTodo',
+                        )
+                      }
+                    </SelectValue>
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectGroup>
+                      {TODO_STATUSES.map((status) => (
+                        <SelectItem key={status.value} value={status.value}>
+                          {t(status.labelKey)}
+                        </SelectItem>
+                      ))}
+                    </SelectGroup>
+                  </SelectContent>
+                </Select>
+              </div>
+
               <div className="flex flex-col gap-2">
                 <h4 className="text-sm font-medium">{t('todoDetail.coverPhoto')}</h4>
                 {todo.coverImage ? (
@@ -115,7 +159,7 @@ export function TodoDetailSheet({ todo, onClose, actions }: TodoDetailSheetProps
                       type="button"
                       aria-label={t('todoDetail.removeCoverAria')}
                       onClick={() => actions.setTodoCoverImage(todo.id, null)}
-                      className="absolute top-1.5 right-1.5 rounded-md bg-background/80 p-1 opacity-0 hover:bg-destructive/10 hover:text-destructive group-hover:opacity-100"
+                      className="absolute top-1.5 right-1.5 flex size-11 items-center justify-center rounded-md bg-background/80 hover:bg-destructive/10 hover:text-destructive sm:size-auto sm:p-1 sm:opacity-0 sm:group-hover:opacity-100"
                     >
                       <X className="size-3.5" />
                     </button>
@@ -164,7 +208,7 @@ export function TodoDetailSheet({ todo, onClose, actions }: TodoDetailSheetProps
                   {subtasks.map((subtask) => (
                     <div
                       key={subtask.id}
-                      className="group flex items-center gap-2 rounded-md px-1 py-1"
+                      className="group flex min-h-11 items-center gap-2 rounded-md px-1 py-1"
                     >
                       <Checkbox
                         checked={subtask.isCompleted}
@@ -183,7 +227,7 @@ export function TodoDetailSheet({ todo, onClose, actions }: TodoDetailSheetProps
                         type="button"
                         aria-label={t('todoDetail.deleteSubtaskAria')}
                         onClick={() => actions.deleteSubtask(todo.id, subtask.id)}
-                        className="rounded-md p-1 opacity-0 hover:bg-destructive/10 hover:text-destructive group-hover:opacity-100"
+                        className="flex size-11 items-center justify-center rounded-md hover:bg-destructive/10 hover:text-destructive sm:size-auto sm:p-1 sm:opacity-0 sm:group-hover:opacity-100"
                       >
                         <Trash2 className="size-3.5" />
                       </button>
@@ -206,7 +250,7 @@ export function TodoDetailSheet({ todo, onClose, actions }: TodoDetailSheetProps
                       }
                     }}
                     placeholder={t('todoDetail.addSubtaskPlaceholder')}
-                    className="h-8 text-xs"
+                    className="text-xs sm:h-8"
                   />
                   <Button
                     variant="secondary"

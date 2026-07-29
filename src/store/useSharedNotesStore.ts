@@ -4,25 +4,44 @@ import type { RealtimeChannel } from '@supabase/supabase-js'
 import { supabase } from '@/lib/supabase'
 import { translate } from '@/lib/i18n'
 import { useUIStore } from '@/store/useUIStore'
-import type { SharedNote, Todo, TodoStatus } from '@/types'
+import type {
+  SharedFolderDocument,
+  SharedNote,
+  SharedNoteRole,
+  Todo,
+  TodoStatus,
+} from '@/types'
 import {
   MAX_COLLABORATORS,
   type SharedNoteRow,
+  appendSharedFolderDocument,
   createSharedNote,
   deleteSharedNote,
   listSharedNotes,
   mapSharedNoteRow,
-  persistSharedNoteContent,
-  persistSharedNoteTodos,
+  persistSharedFolderDocuments,
+  removeSharedFolderDocument,
   renameSharedNote,
-  setCollaborators,
+  setSharedNoteMembers,
 } from '@/lib/shared-notes'
 
-const CONTENT_DEBOUNCE_MS = 600
-const TODOS_DEBOUNCE_MS = 500
+const DOCUMENT_DEBOUNCE_MS = 550
 
 function t(key: string, vars?: Record<string, string | number>): string {
   return translate(useUIStore.getState().language, key, vars)
+}
+
+function errorMessage(error: unknown, fallbackKey: string): string {
+  if (
+    error &&
+    typeof error === 'object' &&
+    'message' in error &&
+    typeof error.message === 'string' &&
+    error.message.trim()
+  ) {
+    return error.message
+  }
+  return t(fallbackKey)
 }
 
 interface SharedNotesState {
@@ -30,19 +49,30 @@ interface SharedNotesState {
   loading: boolean
   error: string | null
   activeNoteId: string | null
+  activeDocumentId: string | null
   activeContent: string
   activeTodos: Todo[]
   contentDirty: boolean
   todosDirty: boolean
   saving: boolean
   fetchNotes: () => Promise<void>
-  createNote: (ownerId: string, title: string) => Promise<void>
+  createNote: (ownerId: string, title: string) => Promise<string | null>
+  createDocument: (folderId: string, title: string) => Promise<string | null>
   selectNote: (id: string | null) => void
+  selectDocument: (folderId: string, documentId: string) => void
   updateActiveContent: (content: string) => void
   renameActiveNote: (title: string) => Promise<void>
-  inviteCollaborator: (email: string) => Promise<void>
-  removeCollaborator: (email: string) => Promise<void>
-  deleteNote: (id: string) => Promise<void>
+  renameFolder: (folderId: string, title: string) => Promise<void>
+  inviteCollaborator: (noteId: string, email: string, role: SharedNoteRole) => Promise<void>
+  removeCollaborator: (noteId: string, email: string) => Promise<void>
+  updateCollaboratorRole: (
+    noteId: string,
+    email: string,
+    role: SharedNoteRole,
+  ) => Promise<void>
+  deleteNote: (id: string) => Promise<boolean>
+  deleteDocument: (folderId: string, documentId: string) => Promise<boolean>
+  clearError: () => void
   reset: () => void
   addTodo: (text: string) => void
   deleteTodo: (id: string) => void
@@ -56,74 +86,195 @@ interface SharedNotesState {
 }
 
 let channel: RealtimeChannel | null = null
-let contentPersistTimer: ReturnType<typeof setTimeout> | null = null
-let todosPersistTimer: ReturnType<typeof setTimeout> | null = null
+const documentPersistTimers = new Map<string, ReturnType<typeof setTimeout>>()
+const folderMutationQueues = new Map<string, Promise<void>>()
 
 function teardownChannel() {
   if (channel) {
     void channel.unsubscribe()
     channel = null
   }
-  if (contentPersistTimer) {
-    clearTimeout(contentPersistTimer)
-    contentPersistTimer = null
-  }
-  if (todosPersistTimer) {
-    clearTimeout(todosPersistTimer)
-    todosPersistTimer = null
-  }
+}
+
+function clearDocumentPersistTimers() {
+  documentPersistTimers.forEach((timer) => clearTimeout(timer))
+  documentPersistTimers.clear()
+}
+
+function enqueueFolderMutation<T>(folderId: string, mutation: () => Promise<T>): Promise<T> {
+  const previous = folderMutationQueues.get(folderId) ?? Promise.resolve()
+  const current = previous.catch(() => undefined).then(mutation)
+  const settled = current.then(
+    () => undefined,
+    () => undefined,
+  )
+  folderMutationQueues.set(folderId, settled)
+  void settled.then(() => {
+    if (folderMutationQueues.get(folderId) === settled) {
+      folderMutationQueues.delete(folderId)
+    }
+  })
+  return current
+}
+
+function hasPendingDocumentPersistence(folderId: string) {
+  if (folderMutationQueues.has(folderId)) return true
+  const prefix = `${folderId}:`
+  return Array.from(documentPersistTimers.keys()).some((key) => key.startsWith(prefix))
+}
+
+function replaceDocument(
+  documents: SharedFolderDocument[],
+  documentId: string,
+  updater: (document: SharedFolderDocument) => SharedFolderDocument,
+) {
+  return documents.map((document) =>
+    document.id === documentId ? updater(document) : document,
+  )
 }
 
 export const useSharedNotesStore = create<SharedNotesState>()((set, get) => {
-  const scheduleContentPersist = (noteId: string) => {
-    if (contentPersistTimer) clearTimeout(contentPersistTimer)
-    contentPersistTimer = setTimeout(() => {
-      const content = get().activeContent
-      persistSharedNoteContent(noteId, content)
+  const scheduleDocumentPersist = (folderId: string, documentId: string) => {
+    const timerKey = `${folderId}:${documentId}`
+    const pendingTimer = documentPersistTimers.get(timerKey)
+    if (pendingTimer) clearTimeout(pendingTimer)
+
+    const timer = setTimeout(() => {
+      documentPersistTimers.delete(timerKey)
+      enqueueFolderMutation(folderId, async () => {
+        const folder = get().notes.find((note) => note.id === folderId)
+        if (!folder) return
+        await persistSharedFolderDocuments(folderId, folder.documents)
+      })
         .then(() => {
-          set((state) => ({
-            contentDirty: false,
-            saving: state.todosDirty,
-            notes: state.notes.map((n) => (n.id === noteId ? { ...n, content } : n)),
-          }))
+          if (
+            get().activeNoteId === folderId &&
+            get().activeDocumentId === documentId
+          ) {
+            set({
+              contentDirty: false,
+              todosDirty: false,
+              saving: false,
+            })
+          }
         })
         .catch((err) => {
+          const isActive =
+            get().activeNoteId === folderId &&
+            get().activeDocumentId === documentId
           set({
-            contentDirty: false,
-            saving: get().todosDirty,
-            error: err instanceof Error ? err.message : t('sharedNotes.errorSaveContentFailed'),
+            contentDirty: isActive ? false : get().contentDirty,
+            todosDirty: isActive ? false : get().todosDirty,
+            saving: isActive ? false : get().saving,
+            error: errorMessage(err, 'sharedNotes.errorSaveContentFailed'),
           })
         })
-    }, CONTENT_DEBOUNCE_MS)
+    }, DOCUMENT_DEBOUNCE_MS)
+    documentPersistTimers.set(timerKey, timer)
   }
 
-  const scheduleTodosPersist = (noteId: string) => {
-    if (todosPersistTimer) clearTimeout(todosPersistTimer)
-    todosPersistTimer = setTimeout(() => {
-      const todos = get().activeTodos
-      persistSharedNoteTodos(noteId, todos)
-        .then(() => {
+  const subscribeToFolder = (folderId: string) => {
+    if (!supabase) return
+
+    channel = supabase
+      .channel(`shared_note_db:${folderId}`)
+      .on<SharedNoteRow>(
+        'postgres_changes',
+        {
+          event: 'UPDATE',
+          schema: 'public',
+          table: 'shared_notes',
+          filter: `id=eq.${folderId}`,
+        },
+        (payload) => {
+          const updated = mapSharedNoteRow(payload.new)
+          const localFolder = get().notes.find((note) => note.id === folderId)
+          const effectiveUpdate =
+            localFolder && hasPendingDocumentPersistence(folderId)
+              ? { ...updated, documents: localFolder.documents }
+              : updated
           set((state) => ({
-            todosDirty: false,
-            saving: state.contentDirty,
-            notes: state.notes.map((n) => (n.id === noteId ? { ...n, todos } : n)),
+            notes: state.notes.map((note) =>
+              note.id === folderId ? effectiveUpdate : note,
+            ),
           }))
-        })
-        .catch((err) => {
-          set({
-            todosDirty: false,
-            saving: get().contentDirty,
-            error: err instanceof Error ? err.message : t('sharedNotes.errorSaveTodosFailed'),
-          })
-        })
-    }, TODOS_DEBOUNCE_MS)
+
+          const state = get()
+          if (state.activeNoteId !== folderId || !state.activeDocumentId) return
+          const activeDocument = effectiveUpdate.documents.find(
+            (document) => document.id === state.activeDocumentId,
+          )
+
+          if (!activeDocument) {
+            set({
+              activeDocumentId: null,
+              activeContent: '',
+              activeTodos: [],
+              contentDirty: false,
+              todosDirty: false,
+              saving: false,
+            })
+            return
+          }
+          if (!state.contentDirty && activeDocument.content !== state.activeContent) {
+            set({ activeContent: activeDocument.content })
+          }
+          if (
+            !state.todosDirty &&
+            JSON.stringify(activeDocument.todos) !== JSON.stringify(state.activeTodos)
+          ) {
+            set({ activeTodos: activeDocument.todos })
+          }
+        },
+      )
+      .on<SharedNoteRow>(
+        'postgres_changes',
+        {
+          event: 'DELETE',
+          schema: 'public',
+          table: 'shared_notes',
+          filter: `id=eq.${folderId}`,
+        },
+        () => {
+          set((state) => ({
+            notes: state.notes.filter((note) => note.id !== folderId),
+            activeNoteId: state.activeNoteId === folderId ? null : state.activeNoteId,
+            activeDocumentId:
+              state.activeNoteId === folderId ? null : state.activeDocumentId,
+            activeContent: state.activeNoteId === folderId ? '' : state.activeContent,
+            activeTodos: state.activeNoteId === folderId ? [] : state.activeTodos,
+          }))
+        },
+      )
+      .subscribe()
   }
 
   const mutateActiveTodos = (mapper: (todos: Todo[]) => Todo[]) => {
-    const { activeNoteId } = get()
-    if (!activeNoteId) return
-    set((state) => ({ activeTodos: mapper(state.activeTodos), todosDirty: true, saving: true }))
-    scheduleTodosPersist(activeNoteId)
+    const { activeNoteId, activeDocumentId } = get()
+    if (!activeNoteId || !activeDocumentId) return
+    set((state) => {
+      const activeTodos = mapper(state.activeTodos)
+      const updatedAt = new Date().toISOString()
+      return {
+        activeTodos,
+        todosDirty: true,
+        saving: true,
+        notes: state.notes.map((folder) =>
+          folder.id === activeNoteId
+            ? {
+                ...folder,
+                updatedAt,
+                documents: replaceDocument(
+                  folder.documents,
+                  activeDocumentId,
+                  (document) => ({ ...document, todos: activeTodos, updatedAt }),
+                ),
+              }
+            : folder,
+        ),
+      }
+    })
+    scheduleDocumentPersist(activeNoteId, activeDocumentId)
   }
 
   return {
@@ -131,6 +282,7 @@ export const useSharedNotesStore = create<SharedNotesState>()((set, get) => {
     loading: false,
     error: null,
     activeNoteId: null,
+    activeDocumentId: null,
     activeContent: '',
     activeTodos: [],
     contentDirty: false,
@@ -146,7 +298,7 @@ export const useSharedNotesStore = create<SharedNotesState>()((set, get) => {
       } catch (err) {
         set({
           loading: false,
-          error: err instanceof Error ? err.message : t('sharedNotes.errorLoadFailed'),
+          error: errorMessage(err, 'sharedNotes.errorLoadFailed'),
         })
       }
     },
@@ -156,6 +308,7 @@ export const useSharedNotesStore = create<SharedNotesState>()((set, get) => {
       if (!id || !supabase) {
         set({
           activeNoteId: null,
+          activeDocumentId: null,
           activeContent: '',
           activeTodos: [],
           contentDirty: false,
@@ -164,71 +317,103 @@ export const useSharedNotesStore = create<SharedNotesState>()((set, get) => {
         })
         return
       }
-      const note = get().notes.find((n) => n.id === id)
       set({
         activeNoteId: id,
-        activeContent: note?.content ?? '',
-        activeTodos: note?.todos ?? [],
+        activeDocumentId: null,
+        activeContent: '',
+        activeTodos: [],
         contentDirty: false,
         todosDirty: false,
         saving: false,
       })
+      subscribeToFolder(id)
+    },
 
-      channel = supabase
-        .channel(`shared_note_db:${id}`)
-        .on<SharedNoteRow>(
-          'postgres_changes',
-          { event: 'UPDATE', schema: 'public', table: 'shared_notes', filter: `id=eq.${id}` },
-          (payload) => {
-            const updated = mapSharedNoteRow(payload.new)
-            set((state) => ({
-              notes: state.notes.map((n) => (n.id === id ? updated : n)),
-            }))
-            if (get().activeNoteId !== id) return
-            if (!get().contentDirty && updated.content !== get().activeContent) {
-              set({ activeContent: updated.content })
-            }
-            if (
-              !get().todosDirty &&
-              JSON.stringify(updated.todos) !== JSON.stringify(get().activeTodos)
-            ) {
-              set({ activeTodos: updated.todos })
-            }
-          },
-        )
-        .on<SharedNoteRow>(
-          'postgres_changes',
-          { event: 'DELETE', schema: 'public', table: 'shared_notes', filter: `id=eq.${id}` },
-          () => {
-            set((state) => ({
-              notes: state.notes.filter((n) => n.id !== id),
-              activeNoteId: state.activeNoteId === id ? null : state.activeNoteId,
-              activeContent: state.activeNoteId === id ? '' : state.activeContent,
-              activeTodos: state.activeNoteId === id ? [] : state.activeTodos,
-            }))
-          },
-        )
-        .subscribe()
+    selectDocument: (folderId, documentId) => {
+      teardownChannel()
+      if (!supabase) return
+      const folder = get().notes.find((note) => note.id === folderId)
+      const document = folder?.documents.find((item) => item.id === documentId)
+      if (!folder || !document) return
+
+      set({
+        activeNoteId: folderId,
+        activeDocumentId: documentId,
+        activeContent: document.content,
+        activeTodos: document.todos,
+        contentDirty: false,
+        todosDirty: false,
+        saving: false,
+      })
+      subscribeToFolder(folderId)
     },
 
     updateActiveContent: (content) => {
-      const { activeNoteId } = get()
-      if (!activeNoteId) return
-      set({ activeContent: content, contentDirty: true, saving: true })
-      scheduleContentPersist(activeNoteId)
+      const { activeNoteId, activeDocumentId } = get()
+      if (!activeNoteId || !activeDocumentId) return
+      const updatedAt = new Date().toISOString()
+      set((state) => ({
+        activeContent: content,
+        contentDirty: true,
+        saving: true,
+        notes: state.notes.map((folder) =>
+          folder.id === activeNoteId
+            ? {
+                ...folder,
+                updatedAt,
+                documents: replaceDocument(
+                  folder.documents,
+                  activeDocumentId,
+                  (document) => ({ ...document, content, updatedAt }),
+                ),
+              }
+            : folder,
+        ),
+      }))
+      scheduleDocumentPersist(activeNoteId, activeDocumentId)
     },
 
     renameActiveNote: async (title) => {
-      const { activeNoteId } = get()
-      if (!activeNoteId) return
-      const trimmed = title.trim() || t('sidebar.untitledSharedNote')
+      const { activeNoteId, activeDocumentId } = get()
+      if (!activeNoteId || !activeDocumentId) return
+      const folder = get().notes.find((note) => note.id === activeNoteId)
+      if (!folder) return
+
+      const trimmed = title.trim() || t('sidebar.untitledNote')
+      const updatedAt = new Date().toISOString()
+      const documents = replaceDocument(
+        folder.documents,
+        activeDocumentId,
+        (document) => ({ ...document, title: trimmed, updatedAt }),
+      )
       set((state) => ({
-        notes: state.notes.map((n) => (n.id === activeNoteId ? { ...n, title: trimmed } : n)),
+        notes: state.notes.map((note) =>
+          note.id === activeNoteId ? { ...note, documents, updatedAt } : note,
+        ),
       }))
       try {
-        await renameSharedNote(activeNoteId, trimmed)
+        await enqueueFolderMutation(activeNoteId, async () => {
+          const currentFolder = get().notes.find((note) => note.id === activeNoteId)
+          if (currentFolder) {
+            await persistSharedFolderDocuments(activeNoteId, currentFolder.documents)
+          }
+        })
       } catch (err) {
-        set({ error: err instanceof Error ? err.message : t('sharedNotes.errorRenameFailed') })
+        set({ error: errorMessage(err, 'sharedNotes.errorRenameFailed') })
+      }
+    },
+
+    renameFolder: async (folderId, title) => {
+      const trimmed = title.trim() || t('sidebar.untitledSharedNote')
+      set((state) => ({
+        notes: state.notes.map((note) =>
+          note.id === folderId ? { ...note, title: trimmed } : note,
+        ),
+      }))
+      try {
+        await renameSharedNote(folderId, trimmed)
+      } catch (err) {
+        set({ error: errorMessage(err, 'sharedNotes.errorRenameFailed') })
       }
     },
 
@@ -237,15 +422,64 @@ export const useSharedNotesStore = create<SharedNotesState>()((set, get) => {
         const note = await createSharedNote(ownerId, title)
         set((state) => ({ notes: [note, ...state.notes] }))
         get().selectNote(note.id)
+        return note.id
       } catch (err) {
-        set({ error: err instanceof Error ? err.message : t('sharedNotes.errorCreateFailed') })
+        set({ error: errorMessage(err, 'sharedNotes.errorCreateFailed') })
+        return null
       }
     },
 
-    inviteCollaborator: async (email) => {
-      const { activeNoteId, notes } = get()
-      if (!activeNoteId) return
-      const note = notes.find((n) => n.id === activeNoteId)
+    createDocument: async (folderId, title) => {
+      const folder = get().notes.find((note) => note.id === folderId)
+      if (!folder) return null
+
+      const now = new Date().toISOString()
+      const document: SharedFolderDocument = {
+        id: crypto.randomUUID(),
+        title: title.trim() || t('sidebar.untitledNote'),
+        content: '',
+        todos: [],
+        createdAt: now,
+        updatedAt: now,
+      }
+      const documents = [...folder.documents, document]
+      set((state) => ({
+        error: null,
+        notes: state.notes.map((note) =>
+          note.id === folderId ? { ...note, documents, updatedAt: now } : note,
+        ),
+      }))
+      get().selectDocument(folderId, document.id)
+
+      try {
+        await enqueueFolderMutation(folderId, () =>
+          appendSharedFolderDocument(folderId, document),
+        )
+        return document.id
+      } catch (err) {
+        set((state) => ({
+          notes: state.notes.map((note) =>
+            note.id === folderId
+              ? {
+                  ...note,
+                  documents: note.documents.filter((item) => item.id !== document.id),
+                }
+              : note,
+          ),
+          error: errorMessage(err, 'sharedNotes.errorCreateFailed'),
+        }))
+        if (
+          get().activeNoteId === folderId &&
+          get().activeDocumentId === document.id
+        ) {
+          get().selectNote(folderId)
+        }
+        return null
+      }
+    },
+
+    inviteCollaborator: async (noteId, email, role) => {
+      const note = get().notes.find((item) => item.id === noteId)
       if (!note) return
       const trimmed = email.trim().toLowerCase()
       if (!trimmed || note.collaborators.includes(trimmed)) return
@@ -254,54 +488,133 @@ export const useSharedNotesStore = create<SharedNotesState>()((set, get) => {
         return
       }
       const next = [...note.collaborators, trimmed]
+      const nextRoles = { ...note.memberRoles, [trimmed]: role }
       try {
-        await setCollaborators(activeNoteId, next)
+        await setSharedNoteMembers(noteId, next, nextRoles)
         set((state) => ({
-          notes: state.notes.map((n) => (n.id === activeNoteId ? { ...n, collaborators: next } : n)),
+          notes: state.notes.map((item) =>
+            item.id === noteId
+              ? { ...item, collaborators: next, memberRoles: nextRoles }
+              : item,
+          ),
         }))
       } catch (err) {
-        set({ error: err instanceof Error ? err.message : t('sharedNotes.errorInviteFailed') })
+        set({ error: errorMessage(err, 'sharedNotes.errorInviteFailed') })
       }
     },
 
-    removeCollaborator: async (email) => {
-      const { activeNoteId, notes } = get()
-      if (!activeNoteId) return
-      const note = notes.find((n) => n.id === activeNoteId)
+    removeCollaborator: async (noteId, email) => {
+      const note = get().notes.find((item) => item.id === noteId)
       if (!note) return
-      const next = note.collaborators.filter((c) => c !== email)
+      const next = note.collaborators.filter((collaborator) => collaborator !== email)
+      const nextRoles = { ...note.memberRoles }
+      delete nextRoles[email]
       try {
-        await setCollaborators(activeNoteId, next)
+        await setSharedNoteMembers(noteId, next, nextRoles)
         set((state) => ({
-          notes: state.notes.map((n) => (n.id === activeNoteId ? { ...n, collaborators: next } : n)),
+          notes: state.notes.map((item) =>
+            item.id === noteId
+              ? { ...item, collaborators: next, memberRoles: nextRoles }
+              : item,
+          ),
         }))
       } catch (err) {
-        set({ error: err instanceof Error ? err.message : t('sharedNotes.errorRemoveFailed') })
+        set({ error: errorMessage(err, 'sharedNotes.errorRemoveFailed') })
+      }
+    },
+
+    updateCollaboratorRole: async (noteId, email, role) => {
+      const note = get().notes.find((item) => item.id === noteId)
+      if (!note || !note.collaborators.includes(email)) return
+      const nextRoles = { ...note.memberRoles, [email]: role }
+      try {
+        await setSharedNoteMembers(noteId, note.collaborators, nextRoles)
+        set((state) => ({
+          notes: state.notes.map((item) =>
+            item.id === noteId ? { ...item, memberRoles: nextRoles } : item,
+          ),
+        }))
+      } catch (err) {
+        set({ error: errorMessage(err, 'sharedNotes.errorRoleFailed') })
       }
     },
 
     deleteNote: async (id) => {
       try {
-        await deleteSharedNote(id)
-        teardownChannel()
+        await enqueueFolderMutation(id, () => deleteSharedNote(id))
+        if (get().activeNoteId === id) teardownChannel()
         set((state) => ({
-          notes: state.notes.filter((n) => n.id !== id),
+          notes: state.notes.filter((note) => note.id !== id),
           activeNoteId: state.activeNoteId === id ? null : state.activeNoteId,
+          activeDocumentId: state.activeNoteId === id ? null : state.activeDocumentId,
           activeContent: state.activeNoteId === id ? '' : state.activeContent,
           activeTodos: state.activeNoteId === id ? [] : state.activeTodos,
         }))
+        return true
       } catch (err) {
-        set({ error: err instanceof Error ? err.message : t('sharedNotes.errorDeleteFailed') })
+        set({ error: errorMessage(err, 'sharedNotes.errorDeleteFailed') })
+        return false
+      }
+    },
+
+    deleteDocument: async (folderId, documentId) => {
+      const folder = get().notes.find((note) => note.id === folderId)
+      if (!folder) return false
+      const removedIndex = folder.documents.findIndex(
+        (document) => document.id === documentId,
+      )
+      const removedDocument = folder.documents[removedIndex]
+      if (!removedDocument) return false
+      const documents = folder.documents.filter((document) => document.id !== documentId)
+      const wasActive =
+        get().activeNoteId === folderId && get().activeDocumentId === documentId
+      set((state) => ({
+        error: null,
+        notes: state.notes.map((note) =>
+          note.id === folderId ? { ...note, documents } : note,
+        ),
+      }))
+      if (wasActive) get().selectNote(folderId)
+
+      try {
+        await enqueueFolderMutation(folderId, () =>
+          removeSharedFolderDocument(folderId, documentId),
+        )
+        return true
+      } catch (err) {
+        set((state) => ({
+          notes: state.notes.map((note) => {
+            if (
+              note.id !== folderId ||
+              note.documents.some((document) => document.id === documentId)
+            ) {
+              return note
+            }
+            const restoredDocuments = [...note.documents]
+            restoredDocuments.splice(
+              Math.min(removedIndex, restoredDocuments.length),
+              0,
+              removedDocument,
+            )
+            return { ...note, documents: restoredDocuments }
+          }),
+          error: errorMessage(err, 'sharedNotes.errorDeleteFailed'),
+        }))
+        if (wasActive) get().selectDocument(folderId, documentId)
+        return false
       }
     },
 
     reset: () => {
       teardownChannel()
+      clearDocumentPersistTimers()
+      folderMutationQueues.clear()
       set({
         notes: [],
         loading: false,
         error: null,
         activeNoteId: null,
+        activeDocumentId: null,
         activeContent: '',
         activeTodos: [],
         contentDirty: false,
@@ -310,13 +623,15 @@ export const useSharedNotesStore = create<SharedNotesState>()((set, get) => {
       })
     },
 
+    clearError: () => set({ error: null }),
+
     addTodo: (text) => {
-      const { activeNoteId } = get()
+      const { activeDocumentId } = get()
       mutateActiveTodos((todos) => [
         ...todos,
         {
           id: crypto.randomUUID(),
-          groupId: activeNoteId ?? '',
+          groupId: activeDocumentId ?? '',
           text,
           isCompleted: false,
           createdAt: Date.now(),
@@ -408,7 +723,9 @@ export const useSharedNotesStore = create<SharedNotesState>()((set, get) => {
 
     setTodoCoverImage: (todoId, url) => {
       mutateActiveTodos((todos) =>
-        todos.map((todo) => (todo.id === todoId ? { ...todo, coverImage: url ?? undefined } : todo)),
+        todos.map((todo) =>
+          todo.id === todoId ? { ...todo, coverImage: url ?? undefined } : todo,
+        ),
       )
     },
   }

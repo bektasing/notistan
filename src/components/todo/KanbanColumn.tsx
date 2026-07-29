@@ -21,6 +21,7 @@ interface KanbanColumnProps {
   showAddInput?: boolean
   actions: TodoActions
   onOpenDetail: (id: string) => void
+  className?: string
 }
 
 export function KanbanColumn({
@@ -33,6 +34,7 @@ export function KanbanColumn({
   showAddInput,
   actions,
   onOpenDetail,
+  className,
 }: KanbanColumnProps) {
   const { t } = useTranslation()
   const [text, setText] = useState('')
@@ -48,8 +50,9 @@ export function KanbanColumn({
   return (
     <div
       className={cn(
-        'flex w-80 shrink-0 flex-col rounded-xl border-2 bg-muted/10',
+        'flex w-full min-w-0 shrink-0 flex-col rounded-xl border-2 bg-muted/10 md:w-80 md:min-w-80',
         borderClass,
+        className,
       )}
     >
       <div className="flex items-center justify-between px-3 py-2.5">
@@ -100,7 +103,7 @@ export function KanbanColumn({
               }
             }}
             placeholder={t('kanban.addTaskPlaceholder')}
-            className="h-8 text-xs"
+            className="text-xs sm:h-8"
           />
           <Button
             variant="secondary"

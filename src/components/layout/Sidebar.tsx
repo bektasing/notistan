@@ -3,10 +3,12 @@ import {
   ChevronRight,
   FileText,
   Folder,
+  FolderLock,
   LoaderCircle,
   PanelLeftClose,
   PanelLeftOpen,
   Plus,
+  Settings2,
   Tag as TagIcon,
   Trash2,
   Users2,
@@ -29,11 +31,19 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { SettingsDialog } from '@/components/layout/SettingsDialog'
+import { ConfirmDialog } from '@/components/layout/ConfirmDialog'
+import { NoteSearchDialog } from '@/components/layout/NoteSearchDialog'
+import { SharedNoteSettingsDialog } from '@/components/layout/SharedNoteSettingsDialog'
 import { useTranslation } from '@/hooks/use-translation'
 import { APP_VERSION } from '@/lib/version'
 import { cn } from '@/lib/utils'
 
-export function Sidebar() {
+interface SidebarProps {
+  mobile?: boolean
+  onNavigate?: () => void
+}
+
+export function Sidebar({ mobile = false, onNavigate }: SidebarProps) {
   const { t } = useTranslation()
   const groups = useStore((s) => s.groups)
   const notes = useStore((s) => s.notes)
@@ -60,17 +70,35 @@ export function Sidebar() {
 
   const sharedNotes = useSharedNotesStore((s) => s.notes)
   const sharedNotesLoading = useSharedNotesStore((s) => s.loading)
+  const sharedNotesError = useSharedNotesStore((s) => s.error)
   const activeSharedNoteId = useSharedNotesStore((s) => s.activeNoteId)
+  const activeSharedDocumentId = useSharedNotesStore((s) => s.activeDocumentId)
   const fetchSharedNotes = useSharedNotesStore((s) => s.fetchNotes)
   const createSharedNote = useSharedNotesStore((s) => s.createNote)
+  const createSharedDocument = useSharedNotesStore((s) => s.createDocument)
   const selectSharedNote = useSharedNotesStore((s) => s.selectNote)
-  const deleteSharedNote = useSharedNotesStore((s) => s.deleteNote)
+  const selectSharedDocument = useSharedNotesStore((s) => s.selectDocument)
+  const deleteSharedDocument = useSharedNotesStore((s) => s.deleteDocument)
+  const clearSharedNotesError = useSharedNotesStore((s) => s.clearError)
   const resetSharedNotes = useSharedNotesStore((s) => s.reset)
 
   const [dialogOpen, setDialogOpen] = useState(false)
   const [name, setName] = useState('')
+  const [sharedSettingsNoteId, setSharedSettingsNoteId] = useState<string | null>(null)
+  const [groupToDelete, setGroupToDelete] = useState<{ id: string; name: string } | null>(
+    null,
+  )
+  const [sharedDocumentToDelete, setSharedDocumentToDelete] = useState<{
+    folderId: string
+    documentId: string
+    title: string
+  } | null>(null)
   const [expandedGroupIds, setExpandedGroupIds] = useState<Set<string>>(new Set())
+  const [expandedSharedFolderIds, setExpandedSharedFolderIds] = useState<Set<string>>(
+    new Set(),
+  )
   const [sharedExpanded, setSharedExpanded] = useState(false)
+  const collapsed = mobile ? false : isSidebarCollapsed
 
   useEffect(() => {
     if (session) {
@@ -106,14 +134,17 @@ export function Sidebar() {
   }
 
   const handleSelectGroup = (groupId: string) => {
+    selectSharedNote(null)
     setActiveSection('groups')
     setActiveGroup(groupId)
     setActiveView('notes')
     setActiveTagFilter(null)
     expandGroup(groupId)
+    onNavigate?.()
   }
 
   const handleSelectNote = (groupId: string, noteId: string) => {
+    selectSharedNote(null)
     setActiveSection('groups')
     if (activeGroupId !== groupId) {
       setActiveGroup(groupId)
@@ -122,6 +153,7 @@ export function Sidebar() {
     setActiveView('notes')
     setActiveTagFilter(null)
     expandGroup(groupId)
+    onNavigate?.()
   }
 
   const handleAddNote = (groupId: string, e: MouseEvent) => {
@@ -133,36 +165,76 @@ export function Sidebar() {
   }
 
   const handleSelectSharedSection = () => {
+    setActiveItem(null)
+    setActiveTagFilter(null)
     setActiveSection('shared-notes')
     setSharedExpanded(true)
+    onNavigate?.()
   }
 
-  const handleSelectSharedNote = (id: string) => {
+  const handleSelectSharedFolder = (id: string) => {
+    setActiveItem(null)
+    setActiveTagFilter(null)
     setActiveSection('shared-notes')
     selectSharedNote(id)
     setSharedExpanded(true)
+    setExpandedSharedFolderIds((previous) => new Set(previous).add(id))
   }
 
-  const handleAddSharedNote = (e: MouseEvent) => {
+  const handleSelectSharedDocument = (folderId: string, documentId: string) => {
+    setActiveItem(null)
+    setActiveTagFilter(null)
+    setActiveSection('shared-notes')
+    selectSharedDocument(folderId, documentId)
+    setSharedExpanded(true)
+    setExpandedSharedFolderIds((previous) => new Set(previous).add(folderId))
+    onNavigate?.()
+  }
+
+  const handleAddSharedFolder = (e: MouseEvent) => {
     e.stopPropagation()
+    clearSharedNotesError()
     if (!session) {
       setAuthScreenOpen(true)
       return
     }
     setActiveSection('shared-notes')
+    setActiveItem(null)
+    setActiveTagFilter(null)
     setSharedExpanded(true)
-    void createSharedNote(session.user.id, t('sidebar.untitledSharedNote'))
+    void createSharedNote(session.user.id, t('sidebar.untitledSharedNote')).then((folderId) => {
+      if (folderId) {
+        setExpandedSharedFolderIds((previous) => new Set(previous).add(folderId))
+      }
+    })
   }
 
-  const handleDeleteSharedNote = (id: string, e: MouseEvent) => {
+  const handleToggleSharedFolder = (folderId: string, e: MouseEvent) => {
     e.stopPropagation()
-    if (window.confirm(t('sidebar.deleteSharedNoteConfirm'))) {
-      void deleteSharedNote(id)
-    }
+    setExpandedSharedFolderIds((previous) => {
+      const next = new Set(previous)
+      if (next.has(folderId)) next.delete(folderId)
+      else next.add(folderId)
+      return next
+    })
+  }
+
+  const handleAddSharedDocument = (folderId: string, e: MouseEvent) => {
+    e.stopPropagation()
+    clearSharedNotesError()
+    setActiveSection('shared-notes')
+    setActiveItem(null)
+    setActiveTagFilter(null)
+    setSharedExpanded(true)
+    setExpandedSharedFolderIds((previous) => new Set(previous).add(folderId))
+    void createSharedDocument(folderId, t('sidebar.newNoteTitle')).then((documentId) => {
+      if (documentId) onNavigate?.()
+    })
   }
 
   const handleToggleFilter = (tag: string) => {
     setActiveTagFilter(activeTagFilter === tag ? null : tag)
+    onNavigate?.()
   }
 
   const handleCreate = () => {
@@ -177,28 +249,34 @@ export function Sidebar() {
     <div
       className={cn(
         'flex shrink-0 flex-col border-r border-border bg-muted/20 transition-[width] duration-200 ease-in-out',
-        isSidebarCollapsed ? 'w-16' : 'w-64',
+        mobile ? 'h-full w-full border-r-0' : collapsed ? 'w-16' : 'w-64',
       )}
     >
       <div
         className={cn(
           'flex items-center py-3',
-          isSidebarCollapsed ? 'justify-between px-1.5' : 'justify-between px-4',
+          mobile ? 'min-h-14 justify-between px-4 pr-14' : collapsed ? 'justify-between px-1.5' : 'justify-between px-4',
         )}
       >
         <div className="flex min-w-0 items-center gap-2">
           <img src="/notistan-logo.png" alt="" className="size-6 shrink-0 object-contain" />
-          {!isSidebarCollapsed && <h2 className="truncate text-sm font-semibold">Notistan</h2>}
+          {!collapsed && <h2 className="truncate text-sm font-semibold">Notistan</h2>}
         </div>
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          aria-label={isSidebarCollapsed ? t('sidebar.expand') : t('sidebar.collapse')}
-          title={isSidebarCollapsed ? t('sidebar.expand') : t('sidebar.collapse')}
-          onClick={toggleSidebarCollapsed}
-        >
-          {isSidebarCollapsed ? <PanelLeftOpen /> : <PanelLeftClose />}
-        </Button>
+        {!mobile && (
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label={collapsed ? t('sidebar.expand') : t('sidebar.collapse')}
+            title={collapsed ? t('sidebar.expand') : t('sidebar.collapse')}
+            onClick={toggleSidebarCollapsed}
+          >
+            {collapsed ? <PanelLeftOpen /> : <PanelLeftClose />}
+          </Button>
+        )}
+      </div>
+      <Separator />
+      <div className="p-2">
+        <NoteSearchDialog iconOnly={collapsed} onNavigate={onNavigate} />
       </div>
       <Separator />
       <div className="p-2">
@@ -208,6 +286,7 @@ export function Sidebar() {
           title={t('sidebar.sharedNotes')}
           onClick={handleSelectSharedSection}
           onKeyDown={(e) => {
+            if (e.target !== e.currentTarget) return
             if (e.key === 'Enter' || e.key === ' ') {
               e.preventDefault()
               handleSelectSharedSection()
@@ -215,11 +294,11 @@ export function Sidebar() {
           }}
           className={cn(
             'group flex cursor-pointer items-center rounded-lg py-2 text-sm transition-colors hover:bg-muted',
-            isSidebarCollapsed ? 'justify-center px-2' : 'gap-1 px-1.5',
+            collapsed ? 'justify-center px-2' : 'min-h-11 gap-1 px-1.5 md:min-h-0',
             activeSection === 'shared-notes' && !activeSharedNoteId && 'bg-muted font-medium',
           )}
         >
-          {!isSidebarCollapsed && (
+          {!collapsed && (
             <button
               type="button"
               aria-label={
@@ -229,7 +308,10 @@ export function Sidebar() {
                 e.stopPropagation()
                 setSharedExpanded((v) => !v)
               }}
-              className="shrink-0 rounded-md p-0.5 text-muted-foreground hover:bg-muted"
+              className={cn(
+                'shrink-0 rounded-md text-muted-foreground hover:bg-muted',
+                mobile ? 'flex size-11 items-center justify-center' : 'p-0.5',
+              )}
             >
               <ChevronRight
                 className={cn('size-3.5 transition-transform', sharedExpanded && 'rotate-90')}
@@ -237,14 +319,19 @@ export function Sidebar() {
             </button>
           )}
           <Users2 className="size-4 shrink-0 text-muted-foreground" />
-          {!isSidebarCollapsed && (
+          {!collapsed && (
             <>
               <span className="flex-1 text-left">{t('sidebar.sharedNotes')}</span>
               <button
                 type="button"
                 aria-label={t('sidebar.addSharedNote')}
-                onClick={handleAddSharedNote}
-                className="shrink-0 rounded-md p-1 opacity-0 transition-opacity hover:bg-muted group-hover:opacity-100"
+                onClick={handleAddSharedFolder}
+                className={cn(
+                  'shrink-0 rounded-md transition-opacity hover:bg-muted',
+                  mobile
+                    ? 'flex size-11 items-center justify-center'
+                    : 'p-1 opacity-0 group-hover:opacity-100',
+                )}
               >
                 <Plus className="size-3.5" />
               </button>
@@ -252,8 +339,8 @@ export function Sidebar() {
           )}
         </div>
 
-        {!isSidebarCollapsed && sharedExpanded && (
-          <div className="flex flex-col gap-0.5 py-0.5 pl-6 animate-in fade-in slide-in-from-top-1 duration-150">
+        {!collapsed && sharedExpanded && (
+          <div className="flex max-h-[38svh] flex-col gap-0.5 overflow-y-auto overscroll-contain py-0.5 pl-6 animate-in fade-in slide-in-from-top-1 duration-150">
             {!session && (
               <p className="px-2.5 py-1.5 text-xs text-muted-foreground">
                 {t('sidebar.signInToSeeShared')}
@@ -269,42 +356,165 @@ export function Sidebar() {
                 {t('sidebar.noSharedNotes')}
               </p>
             )}
-            {sharedNotes.map((note) => (
-              <div
-                key={note.id}
-                role="button"
-                tabIndex={0}
-                title={note.title || t('sidebar.untitledSharedNote')}
-                onClick={() => handleSelectSharedNote(note.id)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault()
-                    handleSelectSharedNote(note.id)
-                  }
-                }}
-                className={cn(
-                  'group flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm transition-colors hover:bg-muted',
-                  note.id === activeSharedNoteId &&
-                    activeSection === 'shared-notes' &&
-                    'bg-muted font-medium',
-                )}
-              >
-                <FileText className="size-3.5 shrink-0 text-muted-foreground" />
-                <span className="line-clamp-1 flex-1 text-left">
-                  {note.title || t('sidebar.untitledSharedNote')}
-                </span>
-                {session && note.ownerId === session.user.id && (
-                  <button
-                    type="button"
-                    aria-label={t('sidebar.deleteNote')}
-                    onClick={(e) => handleDeleteSharedNote(note.id, e)}
-                    className="shrink-0 rounded-md p-1 opacity-0 transition-opacity hover:bg-destructive/10 hover:text-destructive group-hover:opacity-100"
+            {sharedNotesError && (
+              <p role="alert" className="px-2.5 py-1.5 text-xs text-destructive">
+                {sharedNotesError}
+              </p>
+            )}
+            {sharedNotes.map((folder) => {
+              const isExpanded = expandedSharedFolderIds.has(folder.id)
+              const currentEmail = session?.user.email?.toLowerCase() ?? ''
+              const canManage =
+                folder.ownerId === session?.user.id ||
+                folder.memberRoles[currentEmail] === 'manager'
+
+              return (
+                <div key={folder.id}>
+                  <div
+                    role="button"
+                    tabIndex={0}
+                    title={folder.title || t('sidebar.untitledSharedNote')}
+                    onClick={() => handleSelectSharedFolder(folder.id)}
+                    onKeyDown={(e) => {
+                      if (e.target !== e.currentTarget) return
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault()
+                        handleSelectSharedFolder(folder.id)
+                      }
+                    }}
+                    className={cn(
+                      'group flex cursor-pointer items-center rounded-lg py-1.5 text-sm transition-colors hover:bg-muted',
+                      mobile ? 'min-h-11 gap-1 px-1' : 'gap-1 px-1.5',
+                      folder.id === activeSharedNoteId &&
+                        !activeSharedDocumentId &&
+                        activeSection === 'shared-notes' &&
+                        'bg-muted font-medium',
+                    )}
                   >
-                    <Trash2 className="size-3" />
-                  </button>
-                )}
-              </div>
-            ))}
+                    <button
+                      type="button"
+                      aria-label={
+                        isExpanded
+                          ? t('sidebar.collapseSharedFolder')
+                          : t('sidebar.expandSharedFolder')
+                      }
+                      onClick={(e) => handleToggleSharedFolder(folder.id, e)}
+                      className={cn(
+                        'shrink-0 rounded-md text-muted-foreground hover:bg-muted',
+                        mobile ? 'flex size-11 items-center justify-center' : 'p-0.5',
+                      )}
+                    >
+                      <ChevronRight
+                        className={cn(
+                          'size-3.5 transition-transform',
+                          isExpanded && 'rotate-90',
+                        )}
+                      />
+                    </button>
+                    <FolderLock className="size-3.5 shrink-0 text-muted-foreground" />
+                    <span className="line-clamp-1 flex-1 text-left">
+                      {folder.title || t('sidebar.untitledSharedNote')}
+                    </span>
+                    <button
+                      type="button"
+                      aria-label={t('sidebar.addNoteToSharedFolder')}
+                      onClick={(event) => handleAddSharedDocument(folder.id, event)}
+                      className={cn(
+                        'shrink-0 rounded-md transition-opacity hover:bg-muted',
+                        mobile
+                          ? 'flex size-11 items-center justify-center'
+                          : 'p-1 opacity-0 group-hover:opacity-100',
+                      )}
+                    >
+                      <Plus className="size-3.5" />
+                    </button>
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      className="shrink-0"
+                      aria-label={t('sharedSettings.open', {
+                        title: folder.title || t('sidebar.untitledSharedNote'),
+                      })}
+                      title={t('sharedSettings.settings')}
+                      onClick={(event) => {
+                        event.stopPropagation()
+                        setSharedSettingsNoteId(folder.id)
+                      }}
+                    >
+                      <Settings2 />
+                    </Button>
+                  </div>
+
+                  {isExpanded && (
+                    <div className="flex flex-col gap-0.5 py-0.5 pl-6 animate-in fade-in slide-in-from-top-1 duration-150">
+                      {folder.documents.map((document) => (
+                        <div
+                          key={document.id}
+                          role="button"
+                          tabIndex={0}
+                          title={document.title || t('sidebar.untitledNote')}
+                          onClick={() =>
+                            handleSelectSharedDocument(folder.id, document.id)
+                          }
+                          onKeyDown={(event) => {
+                            if (event.target !== event.currentTarget) return
+                            if (event.key === 'Enter' || event.key === ' ') {
+                              event.preventDefault()
+                              handleSelectSharedDocument(folder.id, document.id)
+                            }
+                          }}
+                          className={cn(
+                            'group flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm transition-colors hover:bg-muted',
+                            mobile && 'min-h-11',
+                            folder.id === activeSharedNoteId &&
+                              document.id === activeSharedDocumentId &&
+                              activeSection === 'shared-notes' &&
+                              'bg-muted font-medium',
+                          )}
+                        >
+                          <FileText className="size-3.5 shrink-0 text-muted-foreground" />
+                          <span className="line-clamp-1 flex-1 text-left">
+                            {document.title || t('sidebar.untitledNote')}
+                          </span>
+                          {canManage && (
+                            <button
+                              type="button"
+                              aria-label={t('sidebar.deleteNote')}
+                              onClick={(event) => {
+                                event.stopPropagation()
+                                clearSharedNotesError()
+                                setSharedDocumentToDelete({
+                                  folderId: folder.id,
+                                  documentId: document.id,
+                                  title: document.title || t('sidebar.untitledNote'),
+                                })
+                              }}
+                              className={cn(
+                                'shrink-0 rounded-md transition-opacity hover:bg-destructive/10 hover:text-destructive',
+                                mobile
+                                  ? 'flex size-11 items-center justify-center'
+                                  : 'p-1 opacity-0 group-hover:opacity-100',
+                              )}
+                            >
+                              <Trash2 className="size-3" />
+                            </button>
+                          )}
+                        </div>
+                      ))}
+                      {folder.documents.length === 0 && (
+                        <button
+                          type="button"
+                          onClick={(event) => handleAddSharedDocument(folder.id, event)}
+                          className="min-h-11 rounded-lg px-2.5 text-left text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground md:min-h-0 md:py-1.5"
+                        >
+                          {t('sidebar.noSharedFolderNotes')}
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )
+            })}
           </div>
         )}
       </div>
@@ -326,6 +536,7 @@ export function Sidebar() {
                   title={group.name}
                   onClick={() => handleSelectGroup(group.id)}
                   onKeyDown={(e) => {
+                    if (e.target !== e.currentTarget) return
                     if (e.key === 'Enter' || e.key === ' ') {
                       e.preventDefault()
                       handleSelectGroup(group.id)
@@ -333,16 +544,19 @@ export function Sidebar() {
                   }}
                   className={cn(
                     'group flex cursor-pointer items-center rounded-lg py-2 text-sm transition-colors hover:bg-muted',
-                    isSidebarCollapsed ? 'justify-center px-2' : 'gap-1 px-1.5',
+                    collapsed ? 'justify-center px-2' : 'min-h-11 gap-1 px-1.5 md:min-h-0',
                     isActiveGroup && (activeView === 'todos' || !activeItemId) && 'bg-muted font-medium',
                   )}
                 >
-                  {!isSidebarCollapsed && (
+                  {!collapsed && (
                     <button
                       type="button"
                       aria-label={isExpanded ? t('sidebar.collapseGroup') : t('sidebar.expandGroup')}
                       onClick={(e) => handleToggleExpand(group.id, e)}
-                      className="shrink-0 rounded-md p-0.5 text-muted-foreground hover:bg-muted"
+                      className={cn(
+                        'shrink-0 rounded-md text-muted-foreground hover:bg-muted',
+                        mobile ? 'flex size-11 items-center justify-center' : 'p-0.5',
+                      )}
                     >
                       <ChevronRight
                         className={cn('size-3.5 transition-transform', isExpanded && 'rotate-90')}
@@ -350,14 +564,19 @@ export function Sidebar() {
                     </button>
                   )}
                   <Folder className="size-4 shrink-0 text-muted-foreground" />
-                  {!isSidebarCollapsed && (
+                  {!collapsed && (
                     <>
                       <span className="line-clamp-1 flex-1 text-left">{group.name}</span>
                       <button
                         type="button"
                         aria-label={t('sidebar.addNoteToGroup')}
                         onClick={(e) => handleAddNote(group.id, e)}
-                        className="shrink-0 rounded-md p-1 opacity-0 transition-opacity hover:bg-muted group-hover:opacity-100"
+                        className={cn(
+                          'shrink-0 rounded-md transition-opacity hover:bg-muted',
+                          mobile
+                            ? 'flex size-11 items-center justify-center'
+                            : 'p-1 opacity-0 group-hover:opacity-100',
+                        )}
                       >
                         <Plus className="size-3.5" />
                       </button>
@@ -366,11 +585,14 @@ export function Sidebar() {
                         aria-label={t('sidebar.deleteGroup')}
                         onClick={(e) => {
                           e.stopPropagation()
-                          if (window.confirm(t('sidebar.deleteGroupConfirm'))) {
-                            deleteGroup(group.id)
-                          }
+                          setGroupToDelete({ id: group.id, name: group.name })
                         }}
-                        className="shrink-0 rounded-md p-1 opacity-0 transition-opacity hover:bg-destructive/10 hover:text-destructive group-hover:opacity-100"
+                        className={cn(
+                          'shrink-0 rounded-md transition-opacity hover:bg-destructive/10 hover:text-destructive',
+                          mobile
+                            ? 'flex size-11 items-center justify-center'
+                            : 'p-1 opacity-0 group-hover:opacity-100',
+                        )}
                       >
                         <Trash2 className="size-3.5" />
                       </button>
@@ -378,7 +600,7 @@ export function Sidebar() {
                   )}
                 </div>
 
-                {!isSidebarCollapsed && isExpanded && (
+                {!collapsed && isExpanded && (
                   <div className="flex flex-col gap-0.5 py-0.5 pl-6 animate-in fade-in slide-in-from-top-1 duration-150">
                     {groupNotes.map((note) => (
                       <div
@@ -388,6 +610,7 @@ export function Sidebar() {
                         title={note.title || t('sidebar.untitledNote')}
                         onClick={() => handleSelectNote(group.id, note.id)}
                         onKeyDown={(e) => {
+                          if (e.target !== e.currentTarget) return
                           if (e.key === 'Enter' || e.key === ' ') {
                             e.preventDefault()
                             handleSelectNote(group.id, note.id)
@@ -395,7 +618,11 @@ export function Sidebar() {
                         }}
                         className={cn(
                           'group flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm transition-colors hover:bg-muted',
-                          note.id === activeItemId && activeView === 'notes' && 'bg-muted font-medium',
+                          mobile && 'min-h-11',
+                          activeSection === 'groups' &&
+                            note.id === activeItemId &&
+                            activeView === 'notes' &&
+                            'bg-muted font-medium',
                         )}
                       >
                         <FileText className="size-3.5 shrink-0 text-muted-foreground" />
@@ -409,7 +636,12 @@ export function Sidebar() {
                             e.stopPropagation()
                             deleteNote(note.id)
                           }}
-                          className="shrink-0 rounded-md p-1 opacity-0 transition-opacity hover:bg-destructive/10 hover:text-destructive group-hover:opacity-100"
+                          className={cn(
+                            'shrink-0 rounded-md transition-opacity hover:bg-destructive/10 hover:text-destructive',
+                            mobile
+                              ? 'flex size-11 items-center justify-center'
+                              : 'p-1 opacity-0 group-hover:opacity-100',
+                          )}
                         >
                           <Trash2 className="size-3" />
                         </button>
@@ -425,13 +657,13 @@ export function Sidebar() {
               </div>
             )
           })}
-          {!isSidebarCollapsed && groups.length === 0 && (
+          {!collapsed && groups.length === 0 && (
             <p className="px-2.5 py-6 text-center text-xs text-muted-foreground">
               {t('sidebar.noGroups')}
             </p>
           )}
         </div>
-        {!isSidebarCollapsed && allTags.length > 0 && (
+        {!collapsed && allTags.length > 0 && (
           <>
             <Separator />
             <div className="px-4 py-2">
@@ -447,7 +679,7 @@ export function Sidebar() {
                   render={
                     <button type="button" onClick={() => handleToggleFilter(tag)} />
                   }
-                  className="cursor-pointer gap-1"
+                  className={cn('cursor-pointer gap-1', mobile && 'min-h-11 px-3')}
                 >
                   <TagIcon className="size-3" />
                   {tag}
@@ -461,17 +693,17 @@ export function Sidebar() {
       <div className="flex flex-col gap-1 p-2">
         <Button
           variant="ghost"
-          className={cn('w-full', isSidebarCollapsed ? 'justify-center px-0' : 'justify-start')}
+          className={cn('w-full', collapsed ? 'justify-center px-0' : 'justify-start')}
           aria-label={t('sidebar.addGroup')}
           title={t('sidebar.addGroup')}
           onClick={() => setDialogOpen(true)}
         >
-          <Plus data-icon={isSidebarCollapsed ? undefined : 'inline-start'} />
-          {!isSidebarCollapsed && t('sidebar.addGroup')}
+          <Plus data-icon={collapsed ? undefined : 'inline-start'} />
+          {!collapsed && t('sidebar.addGroup')}
         </Button>
         <Separator className="my-1" />
-        <SettingsDialog iconOnly={isSidebarCollapsed} />
-        {!isSidebarCollapsed && (
+        <SettingsDialog iconOnly={collapsed} />
+        {!collapsed && (
           <p className="px-2.5 pt-1 text-center text-xs text-muted-foreground">
             {t('sidebar.version', { version: APP_VERSION })}
           </p>
@@ -503,6 +735,58 @@ export function Sidebar() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <SharedNoteSettingsDialog
+        noteId={sharedSettingsNoteId}
+        open={Boolean(sharedSettingsNoteId)}
+        onOpenChange={(open) => {
+          if (!open) setSharedSettingsNoteId(null)
+        }}
+      />
+
+      <ConfirmDialog
+        open={Boolean(groupToDelete)}
+        onOpenChange={(open) => {
+          if (!open) setGroupToDelete(null)
+        }}
+        title={t('sidebar.deleteGroupTitle')}
+        description={t('sidebar.deleteGroupConfirm', {
+          name: groupToDelete?.name ?? '',
+        })}
+        cancelLabel={t('common.cancel')}
+        confirmLabel={t('common.delete')}
+        destructive
+        onConfirm={() => {
+          if (groupToDelete) deleteGroup(groupToDelete.id)
+        }}
+      />
+
+      <ConfirmDialog
+        open={Boolean(sharedDocumentToDelete)}
+        onOpenChange={(open) => {
+          if (!open) {
+            setSharedDocumentToDelete(null)
+            clearSharedNotesError()
+          }
+        }}
+        title={t('sidebar.deleteSharedDocumentTitle')}
+        description={t('sidebar.deleteSharedDocumentConfirm', {
+          name: sharedDocumentToDelete?.title ?? '',
+        })}
+        cancelLabel={t('common.cancel')}
+        confirmLabel={t('common.delete')}
+        destructive
+        error={sharedNotesError}
+        onConfirm={async () => {
+          if (sharedDocumentToDelete) {
+            return deleteSharedDocument(
+              sharedDocumentToDelete.folderId,
+              sharedDocumentToDelete.documentId,
+            )
+          }
+          return false
+        }}
+      />
     </div>
   )
 }

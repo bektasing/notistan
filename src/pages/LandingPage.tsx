@@ -37,12 +37,6 @@ const LANGUAGE_LABELS: Record<Language, string> = {
   es: '🇪🇸 Español (ES)',
 }
 
-const LANGUAGE_FLAGS: Record<Language, string> = {
-  tr: '🇹🇷',
-  en: '🇬🇧',
-  es: '🇪🇸',
-}
-
 const DOWNLOAD_OPTIONS = [
   {
     title: 'macOS',
@@ -88,17 +82,17 @@ export function LandingPage() {
 
   return (
     <div className="min-h-svh overflow-x-hidden bg-background text-foreground">
-      <header className="mx-auto flex w-full max-w-7xl items-center justify-between px-5 py-5 sm:px-8 lg:px-10">
+      <header className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-4 sm:flex-nowrap sm:px-8 sm:py-5 lg:px-10">
         <Link
           to="/"
           className="flex items-center gap-3 rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
           aria-label={t('landing.homeAria')}
         >
           <img src="/notistan-logo.png" alt="" className="size-8 object-contain" />
-          <span className="hidden text-lg font-semibold tracking-tight sm:inline">Notistan</span>
+          <span className="text-lg font-semibold tracking-tight">Notistan</span>
         </Link>
 
-        <div className="flex items-center gap-2">
+        <div className="grid w-full grid-cols-1 gap-2 min-[360px]:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] sm:flex sm:w-auto sm:shrink-0 sm:items-center">
           <Select
             value={language}
             onValueChange={(value) => {
@@ -106,16 +100,11 @@ export function LandingPage() {
             }}
           >
             <SelectTrigger
-              className="h-10 w-12 rounded-full sm:w-44"
+              className="w-full rounded-full sm:w-44"
               aria-label={t('landing.languageLabel')}
             >
               <SelectValue>
-                {() => (
-                  <>
-                    <span className="sm:hidden">{LANGUAGE_FLAGS[language]}</span>
-                    <span className="hidden sm:inline">{LANGUAGE_LABELS[language]}</span>
-                  </>
-                )}
+                {() => LANGUAGE_LABELS[language]}
               </SelectValue>
             </SelectTrigger>
             <SelectContent align="end" alignItemWithTrigger={false}>
@@ -132,17 +121,16 @@ export function LandingPage() {
           <Button
             size="lg"
             render={<Link to="/app" />}
-            className="h-10 rounded-full px-3 sm:px-5"
+            className="w-full justify-center rounded-full px-4 sm:w-auto sm:px-5"
           >
-            <span className="hidden sm:inline">{t('landing.openApp')}</span>
+            <span>{t('landing.openApp')}</span>
             <ArrowRight data-icon="inline-end" />
-            <span className="sr-only sm:hidden">{t('landing.openApp')}</span>
           </Button>
         </div>
       </header>
 
       <main>
-        <section className="relative mx-auto grid min-h-[calc(100svh-5rem)] w-full max-w-7xl items-center gap-14 px-5 py-16 sm:px-8 sm:py-20 lg:grid-cols-[1.05fr_0.95fr] lg:px-10 lg:py-24">
+        <section className="relative mx-auto grid min-h-[calc(100svh-5rem)] w-full max-w-7xl items-center gap-12 px-4 py-12 sm:gap-14 sm:px-8 sm:py-20 lg:grid-cols-[1.05fr_0.95fr] lg:px-10 lg:py-24">
           <div
             aria-hidden="true"
             className="pointer-events-none absolute -top-24 left-1/2 size-[32rem] -translate-x-1/2 rounded-full bg-primary/5 blur-3xl"
@@ -155,7 +143,7 @@ export function LandingPage() {
             </Badge>
 
             <div className="flex flex-col gap-5">
-              <h1 className="max-w-4xl text-4xl leading-[1.05] font-semibold tracking-[-0.045em] text-balance sm:text-6xl lg:text-7xl">
+              <h1 className="max-w-4xl text-3xl leading-[1.08] font-semibold tracking-[-0.04em] text-balance min-[360px]:text-4xl sm:text-6xl sm:leading-[1.05] sm:tracking-[-0.045em] lg:text-7xl">
                 {t('landing.heroTitle')}
               </h1>
               <p className="max-w-2xl text-base leading-7 text-pretty text-muted-foreground sm:text-lg sm:leading-8">
@@ -209,7 +197,7 @@ export function LandingPage() {
                   <span className="size-2.5 rounded-full bg-muted-foreground/10" />
                   <span className="ml-auto text-xs text-muted-foreground">Notistan</span>
                 </div>
-                <div className="grid min-h-96 grid-cols-[7.5rem_1fr] sm:grid-cols-[10rem_1fr]">
+                <div className="grid min-h-96 grid-cols-[6.5rem_minmax(0,1fr)] sm:grid-cols-[10rem_minmax(0,1fr)]">
                   <div className="flex flex-col gap-4 border-r bg-muted/30 p-3 sm:p-4">
                     <div className="h-7 rounded-lg bg-foreground/10" />
                     <div className="flex flex-col gap-2">
@@ -222,10 +210,10 @@ export function LandingPage() {
                       v{APP_VERSION}
                     </div>
                   </div>
-                  <div className="flex min-w-0 flex-col p-5 sm:p-7">
-                    <div className="mb-7 flex items-start justify-between gap-4">
+                  <div className="flex min-w-0 flex-col p-3 sm:p-7">
+                    <div className="mb-7 flex items-start justify-between gap-2 sm:gap-4">
                       <div className="flex flex-col gap-2">
-                        <div className="h-7 w-32 rounded-md bg-foreground/15 sm:w-44" />
+                        <div className="h-7 w-20 rounded-md bg-foreground/15 min-[360px]:w-24 sm:w-44" />
                         <div className="h-3 w-20 rounded bg-foreground/5" />
                       </div>
                       <div className="size-8 rounded-lg border bg-muted/40" />
@@ -251,7 +239,7 @@ export function LandingPage() {
         </section>
 
         <section id="ozellikler" className="border-y bg-muted/20">
-          <div className="mx-auto flex w-full max-w-7xl flex-col gap-10 px-5 py-20 sm:px-8 sm:py-24 lg:px-10">
+          <div className="mx-auto flex w-full max-w-7xl flex-col gap-10 px-4 py-16 sm:px-8 sm:py-24 lg:px-10">
             <div className="flex max-w-2xl flex-col gap-3">
               <Badge variant="secondary">{t('landing.featuresEyebrow')}</Badge>
               <h2 className="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
@@ -283,7 +271,7 @@ export function LandingPage() {
           </div>
         </section>
 
-        <section id="indir" className="mx-auto flex w-full max-w-7xl flex-col gap-10 px-5 py-20 sm:px-8 sm:py-24 lg:px-10">
+        <section id="indir" className="mx-auto flex w-full max-w-7xl flex-col gap-10 px-4 py-16 sm:px-8 sm:py-24 lg:px-10">
           <div className="mx-auto flex max-w-2xl flex-col items-center gap-3 text-center">
             <Badge variant="outline">{t('landing.downloadsEyebrow')}</Badge>
             <h2 className="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
@@ -294,7 +282,7 @@ export function LandingPage() {
             </p>
           </div>
 
-          <div className="grid gap-4 md:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
             {DOWNLOAD_OPTIONS.map(({ title, detailKey, extension, icon: Icon }) => (
               <a
                 key={title}
@@ -322,8 +310,8 @@ export function LandingPage() {
         </section>
       </main>
 
-      <footer className="px-5 pb-5 sm:px-8 sm:pb-8 lg:px-10">
-        <div className="mx-auto flex w-full max-w-7xl flex-col gap-8 rounded-3xl border bg-card p-6 shadow-sm sm:p-8 lg:p-10">
+      <footer className="px-4 pb-4 sm:px-8 sm:pb-8 lg:px-10">
+        <div className="mx-auto flex w-full max-w-7xl flex-col gap-8 overflow-hidden rounded-3xl border bg-card p-5 shadow-sm sm:p-8 lg:p-10">
           <div className="grid gap-8 lg:grid-cols-[0.8fr_1.2fr] lg:items-center">
             <div className="flex max-w-md flex-col items-start gap-4">
               <div className="flex items-center gap-3">
@@ -337,7 +325,7 @@ export function LandingPage() {
               </p>
             </div>
 
-            <div className="flex flex-col gap-5 rounded-2xl border bg-background/70 p-5 sm:flex-row sm:items-start sm:p-6">
+            <div className="flex min-w-0 flex-col gap-5 rounded-2xl border bg-background/70 p-4 sm:flex-row sm:items-start sm:p-6">
               <div
                 aria-hidden="true"
                 className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-muted text-xl"
@@ -360,7 +348,7 @@ export function LandingPage() {
                       rel="noopener noreferrer"
                     />
                   }
-                  className="mt-2 h-auto min-h-9 max-w-full whitespace-normal rounded-full py-2 text-left"
+                  className="mt-2 h-auto min-h-11 w-full max-w-full justify-between whitespace-normal rounded-2xl px-4 py-2 text-left sm:w-auto sm:rounded-full"
                 >
                   {t('landing.footerContact')}
                   <ExternalLink data-icon="inline-end" />
