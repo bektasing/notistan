@@ -17,6 +17,8 @@ interface UIState {
   toggleSidebarCollapsed: () => void
   language: Language
   setLanguage: (language: Language) => void
+  autoSyncEnabled: boolean
+  setAutoSyncEnabled: (enabled: boolean) => void
 }
 
 export const useUIStore = create<UIState>()(
@@ -35,6 +37,8 @@ export const useUIStore = create<UIState>()(
         set((state) => ({ isSidebarCollapsed: !state.isSidebarCollapsed })),
       language: 'tr',
       setLanguage: (language) => set({ language }),
+      autoSyncEnabled: true,
+      setAutoSyncEnabled: (autoSyncEnabled) => set({ autoSyncEnabled }),
     }),
     {
       name: 'notistan-ui-storage',
@@ -42,6 +46,7 @@ export const useUIStore = create<UIState>()(
       partialize: (state) => ({
         isSidebarCollapsed: state.isSidebarCollapsed,
         language: state.language,
+        autoSyncEnabled: state.autoSyncEnabled,
       }),
     },
   ),

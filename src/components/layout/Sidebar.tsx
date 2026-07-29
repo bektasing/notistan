@@ -183,10 +183,13 @@ export function Sidebar() {
       <div
         className={cn(
           'flex items-center py-3',
-          isSidebarCollapsed ? 'justify-center px-2' : 'justify-between px-4',
+          isSidebarCollapsed ? 'justify-between px-1.5' : 'justify-between px-4',
         )}
       >
-        {!isSidebarCollapsed && <h2 className="text-sm font-semibold">Notistan</h2>}
+        <div className="flex min-w-0 items-center gap-2">
+          <img src="/notistan-logo.png" alt="" className="size-6 shrink-0 object-contain" />
+          {!isSidebarCollapsed && <h2 className="truncate text-sm font-semibold">Notistan</h2>}
+        </div>
         <Button
           variant="ghost"
           size="icon-sm"

@@ -1,5 +1,12 @@
 import { useState } from 'react'
-import { CalendarDays, KeyRound, Mail, Settings, TriangleAlert } from 'lucide-react'
+import {
+  CalendarDays,
+  ExternalLink,
+  KeyRound,
+  Mail,
+  Settings,
+  TriangleAlert,
+} from 'lucide-react'
 
 import { useAuthStore } from '@/store/useAuthStore'
 import { useUIStore } from '@/store/useUIStore'
@@ -7,6 +14,7 @@ import { isSupabaseConfigured, supabase } from '@/lib/supabase'
 import { LANGUAGE_LABELS, type Language } from '@/lib/i18n'
 import { useTranslation } from '@/hooks/use-translation'
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import {
   Dialog,
@@ -43,6 +51,8 @@ export function SettingsDialog({ iconOnly = false }: { iconOnly?: boolean }) {
   const updatePassword = useAuthStore((s) => s.updatePassword)
   const setAuthScreenOpen = useUIStore((s) => s.setAuthScreenOpen)
   const setLanguage = useUIStore((s) => s.setLanguage)
+  const autoSyncEnabled = useUIStore((s) => s.autoSyncEnabled)
+  const setAutoSyncEnabled = useUIStore((s) => s.setAutoSyncEnabled)
 
   const [signingOut, setSigningOut] = useState(false)
 
@@ -203,6 +213,24 @@ export function SettingsDialog({ iconOnly = false }: { iconOnly?: boolean }) {
                 {t('settings.cloudSync')}
               </h3>
               <div className="flex flex-col gap-3">
+                <label
+                  htmlFor="auto-sync"
+                  className="flex min-h-16 cursor-pointer items-center gap-4 rounded-xl border bg-background p-4 transition-colors hover:bg-muted/50"
+                >
+                  <span className="flex min-w-0 flex-1 flex-col gap-1">
+                    <span className="text-sm font-medium">{t('settings.autoSync')}</span>
+                    <span className="text-xs leading-relaxed text-muted-foreground">
+                      {t('settings.autoSyncDescription')}
+                    </span>
+                  </span>
+                  <Checkbox
+                    id="auto-sync"
+                    checked={autoSyncEnabled}
+                    onCheckedChange={setAutoSyncEnabled}
+                    aria-label={t('settings.autoSync')}
+                  />
+                </label>
+
                 {!isSupabaseConfigured && (
                   <p className="rounded-xl border bg-background p-3 text-sm leading-relaxed text-muted-foreground">
                     {t('settings.cloudNotConfigured')}
@@ -306,6 +334,16 @@ export function SettingsDialog({ iconOnly = false }: { iconOnly?: boolean }) {
                 </section>
               </>
             )}
+
+            <a
+              href="https://hamzabektas.xyz"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex min-h-12 items-center justify-between gap-3 rounded-2xl border bg-muted/40 px-4 py-3 text-sm font-medium outline-none transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 sm:px-5"
+            >
+              <span>{t('settings.developer')}</span>
+              <ExternalLink className="size-4 text-muted-foreground" />
+            </a>
 
             <div className="flex flex-col gap-4">
               <Separator />

@@ -3,6 +3,7 @@ import {
   ArrowRight,
   Check,
   Download,
+  ExternalLink,
   Mic2,
   MonitorDown,
   MoonStar,
@@ -14,24 +15,50 @@ import { Link } from 'react-router-dom'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
+import { Separator } from '@/components/ui/separator'
+import { useTranslation } from '@/hooks/use-translation'
+import type { Language } from '@/lib/i18n'
 import { APP_VERSION } from '@/lib/version'
+import { useUIStore } from '@/store/useUIStore'
+
+const LANGUAGES: Language[] = ['tr', 'en', 'es']
+
+const LANGUAGE_LABELS: Record<Language, string> = {
+  tr: '🇹🇷 Türkçe (TR)',
+  en: '🇬🇧 English (EN)',
+  es: '🇪🇸 Español (ES)',
+}
+
+const LANGUAGE_FLAGS: Record<Language, string> = {
+  tr: '🇹🇷',
+  en: '🇬🇧',
+  es: '🇪🇸',
+}
 
 const DOWNLOAD_OPTIONS = [
   {
     title: 'macOS',
-    detail: 'Apple Silicon ve Intel',
+    detailKey: 'landing.downloadMacDetail',
     extension: '.dmg',
     icon: Apple,
   },
   {
     title: 'Windows',
-    detail: 'Windows 10 ve üzeri',
+    detailKey: 'landing.downloadWindowsDetail',
     extension: '.exe',
     icon: MonitorDown,
   },
   {
     title: 'Android',
-    detail: 'Android 8 ve üzeri',
+    detailKey: 'landing.downloadAndroidDetail',
     extension: '.apk',
     icon: Smartphone,
   },
@@ -39,46 +66,79 @@ const DOWNLOAD_OPTIONS = [
 
 const FEATURES = [
   {
-    title: 'Konuş, Notistan yazsın',
-    description:
-      'Aklından geçenleri sesli nota dönüştür. Düşünce akışını bozmadan yakala ve düzenle.',
+    titleKey: 'landing.featureVoiceTitle',
+    descriptionKey: 'landing.featureVoiceDescription',
     icon: Mic2,
   },
   {
-    title: 'Çalışma alanın, senin stilin',
-    description:
-      'Aydınlık, karanlık ve karakterli temalarla odağını destekleyen görünümü seç.',
+    titleKey: 'landing.featureThemesTitle',
+    descriptionKey: 'landing.featureThemesDescription',
     icon: Palette,
   },
   {
-    title: 'Bağlantı beklemez',
-    description:
-      'PWA ve çevrimdışı çalışma desteğiyle notların internet olmasa da yanında kalır.',
+    titleKey: 'landing.featureOfflineTitle',
+    descriptionKey: 'landing.featureOfflineDescription',
     icon: WifiOff,
   },
 ] as const
 
 export function LandingPage() {
+  const { t, language } = useTranslation()
+  const setLanguage = useUIStore((state) => state.setLanguage)
+
   return (
     <div className="min-h-svh overflow-x-hidden bg-background text-foreground">
       <header className="mx-auto flex w-full max-w-7xl items-center justify-between px-5 py-5 sm:px-8 lg:px-10">
         <Link
           to="/"
           className="flex items-center gap-3 rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-          aria-label="Notistan ana sayfa"
+          aria-label={t('landing.homeAria')}
         >
-          <img src="/favicon.svg" alt="" className="size-8" />
-          <span className="text-lg font-semibold tracking-tight">Notistan</span>
+          <img src="/notistan-logo.png" alt="" className="size-8 object-contain" />
+          <span className="hidden text-lg font-semibold tracking-tight sm:inline">Notistan</span>
         </Link>
 
-        <Button
-          size="lg"
-          render={<Link to="/app" />}
-          className="h-10 rounded-full px-4 sm:px-5"
-        >
-          Web&apos;de Aç
-          <ArrowRight data-icon="inline-end" />
-        </Button>
+        <div className="flex items-center gap-2">
+          <Select
+            value={language}
+            onValueChange={(value) => {
+              if (value) setLanguage(value as Language)
+            }}
+          >
+            <SelectTrigger
+              className="h-10 w-12 rounded-full sm:w-44"
+              aria-label={t('landing.languageLabel')}
+            >
+              <SelectValue>
+                {() => (
+                  <>
+                    <span className="sm:hidden">{LANGUAGE_FLAGS[language]}</span>
+                    <span className="hidden sm:inline">{LANGUAGE_LABELS[language]}</span>
+                  </>
+                )}
+              </SelectValue>
+            </SelectTrigger>
+            <SelectContent align="end" alignItemWithTrigger={false}>
+              <SelectGroup>
+                {LANGUAGES.map((item) => (
+                  <SelectItem key={item} value={item}>
+                    {LANGUAGE_LABELS[item]}
+                  </SelectItem>
+                ))}
+              </SelectGroup>
+            </SelectContent>
+          </Select>
+
+          <Button
+            size="lg"
+            render={<Link to="/app" />}
+            className="h-10 rounded-full px-3 sm:px-5"
+          >
+            <span className="hidden sm:inline">{t('landing.openApp')}</span>
+            <ArrowRight data-icon="inline-end" />
+            <span className="sr-only sm:hidden">{t('landing.openApp')}</span>
+          </Button>
+        </div>
       </header>
 
       <main>
@@ -91,16 +151,15 @@ export function LandingPage() {
           <div className="relative flex max-w-3xl flex-col items-start gap-7">
             <Badge variant="outline" className="h-7 gap-2 px-3">
               <MoonStar data-icon="inline-start" />
-              Düşünceleriniz için sakin bir alan
+              {t('landing.heroEyebrow')}
             </Badge>
 
             <div className="flex flex-col gap-5">
               <h1 className="max-w-4xl text-4xl leading-[1.05] font-semibold tracking-[-0.045em] text-balance sm:text-6xl lg:text-7xl">
-                Aklındaki her şeyi, tek bir yerde düzenle.
+                {t('landing.heroTitle')}
               </h1>
               <p className="max-w-2xl text-base leading-7 text-pretty text-muted-foreground sm:text-lg sm:leading-8">
-                Notistan; notlarını, görevlerini ve fikirlerini sade bir çalışma alanında
-                birleştirir. Web&apos;de, masaüstünde ve mobilde aynı odakla çalış.
+                {t('landing.heroDescription')}
               </p>
             </div>
 
@@ -110,7 +169,7 @@ export function LandingPage() {
                 render={<Link to="/app" />}
                 className="h-11 rounded-full px-6"
               >
-                Notistan&apos;ı Aç
+                {t('landing.heroPrimary')}
                 <ArrowRight data-icon="inline-end" />
               </Button>
               <Button
@@ -119,7 +178,7 @@ export function LandingPage() {
                 render={<a href="#indir" />}
                 className="h-11 rounded-full px-6"
               >
-                Uygulamayı İndir
+                {t('landing.heroDownload')}
                 <Download data-icon="inline-end" />
               </Button>
             </div>
@@ -127,15 +186,15 @@ export function LandingPage() {
             <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground">
               <span className="flex items-center gap-1.5">
                 <Check className="size-4" />
-                Ücretsiz başla
+                {t('landing.benefitFree')}
               </span>
               <span className="flex items-center gap-1.5">
                 <Check className="size-4" />
-                Çevrimdışı çalış
+                {t('landing.benefitOffline')}
               </span>
               <span className="flex items-center gap-1.5">
                 <Check className="size-4" />
-                Cihazlar arasında eşitle
+                {t('landing.benefitSync')}
               </span>
             </div>
           </div>
@@ -159,7 +218,7 @@ export function LandingPage() {
                       <div className="h-6 rounded-md bg-foreground/5" />
                     </div>
                     <div className="mt-auto flex items-center gap-2 text-xs text-muted-foreground">
-                      <img src="/favicon.svg" alt="" className="size-4" />
+                      <img src="/notistan-logo.png" alt="" className="size-4 object-contain" />
                       v{APP_VERSION}
                     </div>
                   </div>
@@ -194,27 +253,29 @@ export function LandingPage() {
         <section id="ozellikler" className="border-y bg-muted/20">
           <div className="mx-auto flex w-full max-w-7xl flex-col gap-10 px-5 py-20 sm:px-8 sm:py-24 lg:px-10">
             <div className="flex max-w-2xl flex-col gap-3">
-              <Badge variant="secondary">Her yerde üretkenlik</Badge>
+              <Badge variant="secondary">{t('landing.featuresEyebrow')}</Badge>
               <h2 className="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
-                Düşünceden tamamlanmış işe, daha az sürtünmeyle.
+                {t('landing.featuresTitle')}
               </h2>
               <p className="leading-7 text-muted-foreground">
-                İhtiyacın olan araçlar görünür; geri kalanı odağından çekilir.
+                {t('landing.featuresDescription')}
               </p>
             </div>
 
             <div className="grid gap-4 md:grid-cols-3">
-              {FEATURES.map(({ title, description, icon: Icon }) => (
+              {FEATURES.map(({ titleKey, descriptionKey, icon: Icon }) => (
                 <article
-                  key={title}
+                  key={titleKey}
                   className="flex min-h-64 flex-col gap-5 rounded-3xl border bg-card p-6 shadow-sm sm:p-7"
                 >
                   <div className="flex size-11 items-center justify-center rounded-2xl border bg-muted/50">
                     <Icon className="size-5" />
                   </div>
                   <div className="mt-auto flex flex-col gap-2">
-                    <h3 className="text-lg font-semibold tracking-tight">{title}</h3>
-                    <p className="text-sm leading-6 text-muted-foreground">{description}</p>
+                    <h3 className="text-lg font-semibold tracking-tight">{t(titleKey)}</h3>
+                    <p className="text-sm leading-6 text-muted-foreground">
+                      {t(descriptionKey)}
+                    </p>
                   </div>
                 </article>
               ))}
@@ -224,29 +285,32 @@ export function LandingPage() {
 
         <section id="indir" className="mx-auto flex w-full max-w-7xl flex-col gap-10 px-5 py-20 sm:px-8 sm:py-24 lg:px-10">
           <div className="mx-auto flex max-w-2xl flex-col items-center gap-3 text-center">
-            <Badge variant="outline">Masaüstü ve mobil</Badge>
+            <Badge variant="outline">{t('landing.downloadsEyebrow')}</Badge>
             <h2 className="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
-              Notistan&apos;ı yanına al.
+              {t('landing.downloadsTitle')}
             </h2>
             <p className="leading-7 text-muted-foreground">
-              Kullandığın platformu seç. İndirme bağlantıları yakında aktif olacak.
+              {t('landing.downloadsDescription')}
             </p>
           </div>
 
           <div className="grid gap-4 md:grid-cols-3">
-            {DOWNLOAD_OPTIONS.map(({ title, detail, extension, icon: Icon }) => (
+            {DOWNLOAD_OPTIONS.map(({ title, detailKey, extension, icon: Icon }) => (
               <a
                 key={title}
                 href="#"
                 className="group flex min-h-40 items-center gap-4 rounded-3xl border bg-card p-5 shadow-sm outline-none transition-all hover:-translate-y-1 hover:shadow-lg focus-visible:ring-3 focus-visible:ring-ring/50 sm:p-6"
-                aria-label={`${title} için Notistan indir (${extension})`}
+                aria-label={t('landing.downloadAria', {
+                  platform: title,
+                  extension,
+                })}
               >
                 <div className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-primary text-primary-foreground">
                   <Icon className="size-5" />
                 </div>
                 <div className="min-w-0 flex-1">
                   <h3 className="font-semibold">{title}</h3>
-                  <p className="mt-1 text-sm text-muted-foreground">{detail}</p>
+                  <p className="mt-1 text-sm text-muted-foreground">{t(detailKey)}</p>
                   <Badge variant="secondary" className="mt-3">
                     {extension}
                   </Badge>
@@ -258,13 +322,59 @@ export function LandingPage() {
         </section>
       </main>
 
-      <footer className="border-t">
-        <div className="mx-auto flex w-full max-w-7xl flex-col gap-3 px-5 py-8 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-8 lg:px-10">
-          <div className="flex items-center gap-2">
-            <img src="/favicon.svg" alt="" className="size-5" />
-            <span>Notistan · Fikirlerine yer aç.</span>
+      <footer className="px-5 pb-5 sm:px-8 sm:pb-8 lg:px-10">
+        <div className="mx-auto flex w-full max-w-7xl flex-col gap-8 rounded-3xl border bg-card p-6 shadow-sm sm:p-8 lg:p-10">
+          <div className="grid gap-8 lg:grid-cols-[0.8fr_1.2fr] lg:items-center">
+            <div className="flex max-w-md flex-col items-start gap-4">
+              <div className="flex items-center gap-3">
+                <img src="/notistan-logo.png" alt="" className="size-10 object-contain" />
+                <span className="text-xl font-semibold tracking-tight text-foreground">
+                  Notistan
+                </span>
+              </div>
+              <p className="text-sm leading-6 text-muted-foreground">
+                {t('landing.footerBrandDescription')}
+              </p>
+            </div>
+
+            <div className="flex flex-col gap-5 rounded-2xl border bg-background/70 p-5 sm:flex-row sm:items-start sm:p-6">
+              <div
+                aria-hidden="true"
+                className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-muted text-xl"
+              >
+                👨‍💻
+              </div>
+              <div className="flex min-w-0 flex-1 flex-col items-start gap-2">
+                <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  {t('landing.developer')}
+                </p>
+                <p className="text-sm leading-6 text-muted-foreground">
+                  {t('landing.footerDeveloperDescription')}
+                </p>
+                <Button
+                  variant="outline"
+                  render={
+                    <a
+                      href="https://hamzabektas.xyz"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    />
+                  }
+                  className="mt-2 h-auto min-h-9 max-w-full whitespace-normal rounded-full py-2 text-left"
+                >
+                  {t('landing.footerContact')}
+                  <ExternalLink data-icon="inline-end" />
+                </Button>
+              </div>
+            </div>
           </div>
-          <span>v{APP_VERSION}</span>
+
+          <Separator />
+
+          <div className="flex flex-col gap-2 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
+            <span>{t('landing.footerCopyright')}</span>
+            <span>v{APP_VERSION}</span>
+          </div>
         </div>
       </footer>
     </div>

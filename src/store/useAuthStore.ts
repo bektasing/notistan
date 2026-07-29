@@ -3,6 +3,7 @@ import type { Session } from '@supabase/supabase-js'
 
 import { supabase, isSupabaseConfigured } from '@/lib/supabase'
 import { useStore } from '@/store/useStore'
+import { useUIStore } from '@/store/useUIStore'
 import { pushToCloud, syncWithCloud } from '@/lib/sync'
 
 export type SyncStatus = 'offline' | 'syncing' | 'synced' | 'error'
@@ -91,10 +92,16 @@ function stopWatchingLocalStore() {
 
 function startWatchingLocalStore(userId: string) {
   stopWatchingLocalStore()
+  if (!useUIStore.getState().autoSyncEnabled) return
+
   unsubscribeStore = useStore.subscribe(() => {
+    if (!useUIStore.getState().autoSyncEnabled) return
+
     useAuthStore.setState({ syncStatus: 'syncing' })
     if (pushTimer) clearTimeout(pushTimer)
     pushTimer = setTimeout(() => {
+      if (!useUIStore.getState().autoSyncEnabled) return
+
       pushToCloud(userId)
         .then(() => useAuthStore.setState({ syncStatus: 'synced' }))
         .catch(() => useAuthStore.setState({ syncStatus: 'error' }))
@@ -103,6 +110,12 @@ function startWatchingLocalStore(userId: string) {
 }
 
 async function handleSessionStart(userId: string) {
+  if (!useUIStore.getState().autoSyncEnabled) {
+    stopWatchingLocalStore()
+    useAuthStore.setState({ syncStatus: 'offline' })
+    return
+  }
+
   useAuthStore.setState({ syncStatus: 'syncing' })
   try {
     await syncWithCloud(userId)
@@ -117,6 +130,19 @@ export function initAuth() {
   if (!isSupabaseConfigured || !supabase) return
   if (initialized) return
   initialized = true
+
+  useUIStore.subscribe((state, previousState) => {
+    if (state.autoSyncEnabled === previousState.autoSyncEnabled) return
+
+    const session = useAuthStore.getState().session
+    if (!state.autoSyncEnabled) {
+      stopWatchingLocalStore()
+      useAuthStore.setState({ syncStatus: 'offline' })
+      return
+    }
+
+    if (session) void handleSessionStart(session.user.id)
+  })
 
   supabase.auth.getSession().then(({ data }) => {
     useAuthStore.setState({ session: data.session })

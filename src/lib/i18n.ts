@@ -46,12 +46,55 @@ const tr: Dict = {
   // main panel
   'mainPanel.selectGroup': 'Başlamak için soldan bir grup seçin',
 
+  // landing page
+  'landing.homeAria': 'Notistan ana sayfa',
+  'landing.languageLabel': 'Dil seçin',
+  'landing.openApp': 'Giriş Yap',
+  'landing.developer': 'Geliştirici',
+  'landing.heroEyebrow': 'Düşünceleriniz için sakin bir alan',
+  'landing.heroTitle': 'Aklındaki her şeyi, tek bir yerde düzenle.',
+  'landing.heroDescription':
+    "Notistan; notlarını, görevlerini ve fikirlerini sade bir çalışma alanında birleştirir. Web'de, masaüstünde ve mobilde aynı odakla çalış.",
+  'landing.heroPrimary': "Notistan'ı Aç",
+  'landing.heroDownload': 'Uygulamayı İndir',
+  'landing.benefitFree': 'Ücretsiz başla',
+  'landing.benefitOffline': 'Çevrimdışı çalış',
+  'landing.benefitSync': 'Cihazlar arasında eşitle',
+  'landing.featuresEyebrow': 'Her yerde üretkenlik',
+  'landing.featuresTitle': 'Düşünceden tamamlanmış işe, daha az sürtünmeyle.',
+  'landing.featuresDescription': 'İhtiyacın olan araçlar görünür; geri kalanı odağından çekilir.',
+  'landing.featureVoiceTitle': 'Konuş, Notistan yazsın',
+  'landing.featureVoiceDescription':
+    'Aklından geçenleri sesli nota dönüştür. Düşünce akışını bozmadan yakala ve düzenle.',
+  'landing.featureThemesTitle': 'Çalışma alanın, senin stilin',
+  'landing.featureThemesDescription':
+    'Aydınlık, karanlık ve karakterli temalarla odağını destekleyen görünümü seç.',
+  'landing.featureOfflineTitle': 'Bağlantı beklemez',
+  'landing.featureOfflineDescription':
+    'PWA ve çevrimdışı çalışma desteğiyle notların internet olmasa da yanında kalır.',
+  'landing.downloadsEyebrow': 'Masaüstü ve mobil',
+  'landing.downloadsTitle': "Notistan'ı yanına al.",
+  'landing.downloadsDescription':
+    'Kullandığın platformu seç. İndirme bağlantıları yakında aktif olacak.',
+  'landing.downloadMacDetail': 'Apple Silicon ve Intel',
+  'landing.downloadWindowsDetail': 'Windows 10 ve üzeri',
+  'landing.downloadAndroidDetail': 'Android 8 ve üzeri',
+  'landing.downloadAria': '{platform} için Notistan indir ({extension})',
+  'landing.footerBrandDescription':
+    'Notlarını, görevlerini ve fikirlerini odağını bozmadan düzenleyebileceğin sade çalışma alanı.',
+  'landing.footerDeveloperDescription':
+    'Notistan; sadeliği, hızı ve işlevselliği önceleyen bağımsız bir geliştirme sürecinin ürünüdür.',
+  'landing.footerCopyright': '© 2026 Notistan. Tüm hakları saklıdır.',
+  'landing.footerContact': 'İletişim ve projeler için web sitesini ziyaret et',
+
   // settings
   'settings.title': 'Ayarlar',
   'settings.description': 'Temalar ve hesap tercihleri',
   'settings.appearance': 'Temalar',
   'settings.language': 'Dil',
   'settings.cloudSync': 'Bulut Senkronizasyonu',
+  'settings.autoSync': 'Otomatik Eşitleme',
+  'settings.autoSyncDescription': 'Değişiklikleri hesabınızdaki bulut verileriyle otomatik eşitler.',
   'settings.cloudNotConfigured':
     'Bulut senkronizasyonu yapılandırılmadı. VITE_SUPABASE_URL ve VITE_SUPABASE_ANON_KEY ortam değişkenlerini ayarlayın.',
   'settings.signInSignUp': 'Giriş Yap / Kayıt Ol',
@@ -68,6 +111,7 @@ const tr: Dict = {
   'settings.deleteAccount': 'Hesabımı Sil',
   'settings.deleting': 'Siliniyor...',
   'settings.deleteAccountNote': 'Hesabınız ve buluttaki tüm verileriniz kalıcı olarak silinir.',
+  'settings.developer': '👨‍💻 Geliştirici',
   'settings.versionLabel': 'Notistan sürüm {version}',
   'settings.passwordDialogTitle': 'Şifreyi Değiştir',
   'settings.passwordDialogDescription': 'Devam etmek için mevcut şifrenizi ve yeni şifrenizi girin.',
@@ -276,11 +320,53 @@ const en: Dict = {
 
   'mainPanel.selectGroup': 'Select a group on the left to get started',
 
+  'landing.homeAria': 'Notistan home page',
+  'landing.languageLabel': 'Select language',
+  'landing.openApp': 'Sign In',
+  'landing.developer': 'Developer',
+  'landing.heroEyebrow': 'A calm space for your thoughts',
+  'landing.heroTitle': 'Organize everything on your mind in one place.',
+  'landing.heroDescription':
+    'Notistan brings your notes, tasks, and ideas together in a focused workspace. Work with the same clarity on the web, desktop, and mobile.',
+  'landing.heroPrimary': 'Open Notistan',
+  'landing.heroDownload': 'Download the App',
+  'landing.benefitFree': 'Start for free',
+  'landing.benefitOffline': 'Work offline',
+  'landing.benefitSync': 'Sync across devices',
+  'landing.featuresEyebrow': 'Productivity everywhere',
+  'landing.featuresTitle': 'From thought to finished work, with less friction.',
+  'landing.featuresDescription': 'The tools you need stay visible; everything else stays out of focus.',
+  'landing.featureVoiceTitle': 'Speak, and Notistan writes',
+  'landing.featureVoiceDescription':
+    'Turn your thoughts into voice notes. Capture and refine them without breaking your flow.',
+  'landing.featureThemesTitle': 'Your workspace, your style',
+  'landing.featureThemesDescription':
+    'Choose from light, dark, and expressive themes designed to support your focus.',
+  'landing.featureOfflineTitle': 'No connection required',
+  'landing.featureOfflineDescription':
+    'PWA and offline support keep your notes close, even without an internet connection.',
+  'landing.downloadsEyebrow': 'Desktop and mobile',
+  'landing.downloadsTitle': 'Take Notistan with you.',
+  'landing.downloadsDescription':
+    'Choose your platform. Download links will become available soon.',
+  'landing.downloadMacDetail': 'Apple Silicon and Intel',
+  'landing.downloadWindowsDetail': 'Windows 10 and later',
+  'landing.downloadAndroidDetail': 'Android 8 and later',
+  'landing.downloadAria': 'Download Notistan for {platform} ({extension})',
+  'landing.footerBrandDescription':
+    'A focused workspace for organizing your notes, tasks, and ideas without distractions.',
+  'landing.footerDeveloperDescription':
+    'Notistan is the product of an independent development process that prioritizes simplicity, speed, and functionality.',
+  'landing.footerCopyright': '© 2026 Notistan. All rights reserved.',
+  'landing.footerContact': 'Visit the website for contact and projects',
+
   'settings.title': 'Settings',
   'settings.description': 'Themes and account preferences',
   'settings.appearance': 'Themes',
   'settings.language': 'Language',
   'settings.cloudSync': 'Cloud Sync',
+  'settings.autoSync': 'Auto-Sync',
+  'settings.autoSyncDescription': 'Automatically sync changes with the cloud data in your account.',
   'settings.cloudNotConfigured':
     "Cloud sync isn't configured. Set the VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY environment variables.",
   'settings.signInSignUp': 'Sign In / Sign Up',
@@ -297,6 +383,7 @@ const en: Dict = {
   'settings.deleteAccount': 'Delete My Account',
   'settings.deleting': 'Deleting...',
   'settings.deleteAccountNote': 'Your account and all your cloud data will be permanently deleted.',
+  'settings.developer': '👨‍💻 Developer',
   'settings.versionLabel': 'Notistan version {version}',
   'settings.passwordDialogTitle': 'Change Password',
   'settings.passwordDialogDescription': 'Enter your current password and a new password to continue.',
@@ -489,11 +576,55 @@ const es: Dict = {
 
   'mainPanel.selectGroup': 'Selecciona un grupo a la izquierda para empezar',
 
+  'landing.homeAria': 'Página principal de Notistan',
+  'landing.languageLabel': 'Seleccionar idioma',
+  'landing.openApp': 'Iniciar sesión',
+  'landing.developer': 'Desarrollador',
+  'landing.heroEyebrow': 'Un espacio tranquilo para tus ideas',
+  'landing.heroTitle': 'Organiza todo lo que tienes en mente en un solo lugar.',
+  'landing.heroDescription':
+    'Notistan reúne tus notas, tareas e ideas en un espacio de trabajo sencillo. Trabaja con la misma concentración en la web, el escritorio y el móvil.',
+  'landing.heroPrimary': 'Abrir Notistan',
+  'landing.heroDownload': 'Descargar la aplicación',
+  'landing.benefitFree': 'Empieza gratis',
+  'landing.benefitOffline': 'Trabaja sin conexión',
+  'landing.benefitSync': 'Sincroniza entre dispositivos',
+  'landing.featuresEyebrow': 'Productividad en todas partes',
+  'landing.featuresTitle': 'De la idea al trabajo terminado, con menos fricción.',
+  'landing.featuresDescription':
+    'Las herramientas que necesitas permanecen visibles; el resto no interrumpe tu concentración.',
+  'landing.featureVoiceTitle': 'Habla y Notistan escribe',
+  'landing.featureVoiceDescription':
+    'Convierte tus ideas en notas de voz. Captúralas y edítalas sin interrumpir tu flujo.',
+  'landing.featureThemesTitle': 'Tu espacio, tu estilo',
+  'landing.featureThemesDescription':
+    'Elige entre temas claros, oscuros y expresivos diseñados para ayudarte a concentrarte.',
+  'landing.featureOfflineTitle': 'No necesitas conexión',
+  'landing.featureOfflineDescription':
+    'La compatibilidad con PWA y el modo sin conexión mantiene tus notas disponibles incluso sin internet.',
+  'landing.downloadsEyebrow': 'Escritorio y móvil',
+  'landing.downloadsTitle': 'Lleva Notistan contigo.',
+  'landing.downloadsDescription':
+    'Elige tu plataforma. Los enlaces de descarga estarán disponibles pronto.',
+  'landing.downloadMacDetail': 'Apple Silicon e Intel',
+  'landing.downloadWindowsDetail': 'Windows 10 y posteriores',
+  'landing.downloadAndroidDetail': 'Android 8 y posteriores',
+  'landing.downloadAria': 'Descargar Notistan para {platform} ({extension})',
+  'landing.footerBrandDescription':
+    'Un espacio de trabajo enfocado para organizar tus notas, tareas e ideas sin distracciones.',
+  'landing.footerDeveloperDescription':
+    'Notistan es el resultado de un proceso de desarrollo independiente que prioriza la sencillez, la velocidad y la funcionalidad.',
+  'landing.footerCopyright': '© 2026 Notistan. Todos los derechos reservados.',
+  'landing.footerContact': 'Visita el sitio web para contacto y proyectos',
+
   'settings.title': 'Ajustes',
   'settings.description': 'Temas y preferencias de cuenta',
   'settings.appearance': 'Temas',
   'settings.language': 'Idioma',
   'settings.cloudSync': 'Sincronización en la nube',
+  'settings.autoSync': 'Sincronización automática',
+  'settings.autoSyncDescription':
+    'Sincroniza automáticamente los cambios con los datos en la nube de tu cuenta.',
   'settings.cloudNotConfigured':
     'La sincronización en la nube no está configurada. Configura las variables de entorno VITE_SUPABASE_URL y VITE_SUPABASE_ANON_KEY.',
   'settings.signInSignUp': 'Iniciar sesión / Registrarse',
@@ -511,6 +642,7 @@ const es: Dict = {
   'settings.deleting': 'Eliminando...',
   'settings.deleteAccountNote':
     'Tu cuenta y todos tus datos en la nube se eliminarán permanentemente.',
+  'settings.developer': '👨‍💻 Desarrollador',
   'settings.versionLabel': 'Notistan versión {version}',
   'settings.passwordDialogTitle': 'Cambiar contraseña',
   'settings.passwordDialogDescription':
