@@ -6,6 +6,7 @@ import { MainPanel } from '@/components/layout/MainPanel'
 import { CommandPalette } from '@/components/layout/CommandPalette'
 import { AuthScreen } from '@/components/layout/AuthScreen'
 import { ResetPasswordScreen } from '@/components/layout/ResetPasswordScreen'
+import { AppTutorial } from '@/components/layout/AppTutorial'
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet'
 import { useTranslation } from '@/hooks/use-translation'
@@ -22,10 +23,6 @@ export function AppWorkspace() {
   return (
     <div className="flex h-svh flex-col overflow-hidden bg-background text-foreground md:flex-row">
       <header className="flex min-h-14 shrink-0 items-center justify-between border-b px-3 md:hidden">
-        <div className="flex min-w-0 items-center gap-2">
-          <img src="/notistan-logo.png" alt="" className="size-7 shrink-0 object-contain" />
-          <span className="truncate text-sm font-semibold">Notistan</span>
-        </div>
         <Button
           variant="ghost"
           size="icon"
@@ -34,6 +31,10 @@ export function AppWorkspace() {
         >
           <Menu />
         </Button>
+        <div className="flex min-w-0 items-center gap-2">
+          <span className="truncate text-sm font-semibold">Notistan</span>
+          <img src="/notistan-logo.png" alt="" className="size-7 shrink-0 object-contain" />
+        </div>
       </header>
 
       <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
@@ -55,6 +56,7 @@ export function AppWorkspace() {
       <CommandPalette />
       <AuthScreen />
       <ResetPasswordScreen />
+      <AppTutorial />
     </div>
   )
 }

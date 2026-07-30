@@ -74,22 +74,18 @@ export function TodoDetailSheet({ todo, onClose, actions }: TodoDetailSheetProps
   }
 
   const handleCoverButtonClick = () => {
-    if (!session) {
-      setCoverError(t('todoDetail.errorSignInForCover'))
-      return
-    }
     coverInputRef.current?.click()
   }
 
   const handleCoverFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     e.target.value = ''
-    if (!file || !todo || !session) return
+    if (!file || !todo) return
 
     setCoverError(null)
     setUploadingCover(true)
     try {
-      const url = await uploadImage(file, session.user.id)
+      const url = await uploadImage(file, session?.user.id)
       actions.setTodoCoverImage(todo.id, url)
     } catch (err) {
       setCoverError(err instanceof Error ? err.message : t('editor.errorImageUploadFailed'))

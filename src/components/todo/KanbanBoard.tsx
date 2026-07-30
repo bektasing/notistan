@@ -1,8 +1,9 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import {
   DndContext,
   DragOverlay,
-  PointerSensor,
+  MouseSensor,
+  TouchSensor,
   closestCorners,
   useSensor,
   useSensors,
@@ -17,6 +18,7 @@ import { useNow } from '@/hooks/use-now'
 import { useTranslation } from '@/hooks/use-translation'
 import { KanbanColumn } from '@/components/todo/KanbanColumn'
 import { KanbanCardVisual } from '@/components/todo/KanbanCard'
+import { KanbanMobileTutorial } from '@/components/todo/KanbanMobileTutorial'
 import {
   Select,
   SelectContent,
@@ -25,7 +27,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { cn } from '@/lib/utils'
 
 interface KanbanBoardProps {
   todos: Todo[]
@@ -52,12 +53,50 @@ export function KanbanBoard({ todos, actions, activeItemId, onOpenDetail }: Kanb
 
   const [activeId, setActiveId] = useState<string | null>(null)
   const [mobileStatus, setMobileStatus] = useState<TodoStatus>('todo')
+  const boardScrollerRef = useRef<HTMLDivElement>(null)
 
   const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(MouseSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(TouchSensor, {
+      activationConstraint: { delay: 180, tolerance: 8 },
+    }),
   )
 
   const activeTodo = todos.find((todo) => todo.id === activeId) ?? null
+
+  const scrollToMobileColumn = (status: TodoStatus) => {
+    setMobileStatus(status)
+    const column = boardScrollerRef.current?.querySelector<HTMLElement>(
+      `[data-kanban-status="${status}"]`,
+    )
+    column?.scrollIntoView({
+      behavior: 'smooth',
+      block: 'nearest',
+      inline: 'center',
+    })
+  }
+
+  const syncMobileStatusToScroll = () => {
+    const scroller = boardScrollerRef.current
+    if (!scroller || window.matchMedia('(min-width: 768px)').matches) return
+
+    const center = scroller.getBoundingClientRect().left + scroller.clientWidth / 2
+    const closestColumn = COLUMNS.map((column) => {
+      const element = scroller.querySelector<HTMLElement>(
+        `[data-kanban-status="${column.status}"]`,
+      )
+      if (!element) return { status: column.status, distance: Number.POSITIVE_INFINITY }
+      const rect = element.getBoundingClientRect()
+      return {
+        status: column.status,
+        distance: Math.abs(rect.left + rect.width / 2 - center),
+      }
+    }).sort((a, b) => a.distance - b.distance)[0]
+
+    if (closestColumn && closestColumn.status !== mobileStatus) {
+      setMobileStatus(closestColumn.status)
+    }
+  }
 
   const handleDragStart = (event: DragStartEvent) => {
     setActiveId(String(event.active.id))
@@ -104,11 +143,12 @@ export function KanbanBoard({ todos, actions, activeItemId, onOpenDetail }: Kanb
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+      <KanbanMobileTutorial />
       <div className="shrink-0 px-3 pt-3 md:hidden">
         <Select
           value={mobileStatus}
           onValueChange={(value) => {
-            if (value) setMobileStatus(value as TodoStatus)
+            if (value) scrollToMobileColumn(value as TodoStatus)
           }}
         >
           <SelectTrigger className="w-full" aria-label={t('todoDetail.status')}>
@@ -132,7 +172,11 @@ export function KanbanBoard({ todos, actions, activeItemId, onOpenDetail }: Kanb
         </Select>
       </div>
 
-      <div className="flex min-h-0 min-w-0 flex-1 gap-3 overflow-x-auto p-3 sm:p-4">
+      <div
+        ref={boardScrollerRef}
+        onScroll={syncMobileStatusToScroll}
+        className="flex min-h-0 min-w-0 flex-1 snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain scroll-smooth p-3 sm:p-4 md:snap-none"
+      >
         <DndContext
           sensors={sensors}
           collisionDetection={closestCorners}
@@ -152,7 +196,6 @@ export function KanbanBoard({ todos, actions, activeItemId, onOpenDetail }: Kanb
               showAddInput={column.status === 'todo'}
               actions={actions}
               onOpenDetail={onOpenDetail}
-              className={cn(column.status !== mobileStatus && 'hidden md:flex')}
             />
           ))}
           <DragOverlay>

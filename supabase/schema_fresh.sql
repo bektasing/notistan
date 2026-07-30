@@ -1,5 +1,5 @@
 -- ============================================================
--- Notistan v1.0 — Sıfırdan Supabase kurulumu
+-- Notistan v1.1 — Sıfırdan Supabase kurulumu
 -- Supabase Dashboard > SQL Editor > New query alanında
 -- bu dosyanın TAMAMINI tek seferde çalıştırın.
 -- Betik mevcut verileri silmez ve yeniden çalıştırılabilir.

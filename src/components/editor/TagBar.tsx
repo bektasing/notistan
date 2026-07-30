@@ -1,8 +1,9 @@
-import { useState } from 'react'
-import { X } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { Check, Plus, X } from 'lucide-react'
 
 import { useTranslation } from '@/hooks/use-translation'
 import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 
 interface TagBarProps {
@@ -14,12 +15,19 @@ interface TagBarProps {
 export function TagBar({ tags, onAddTag, onRemoveTag }: TagBarProps) {
   const { t } = useTranslation()
   const [value, setValue] = useState('')
+  const [adding, setAdding] = useState(false)
+  const inputRef = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    if (adding) inputRef.current?.focus()
+  }, [adding])
 
   const handleAdd = () => {
     const trimmed = value.trim()
     if (!trimmed) return
     onAddTag(trimmed)
     setValue('')
+    setAdding(false)
   }
 
   return (
@@ -37,18 +45,60 @@ export function TagBar({ tags, onAddTag, onRemoveTag }: TagBarProps) {
           </button>
         </Badge>
       ))}
-      <Input
-        value={value}
-        onChange={(e) => setValue(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') {
-            e.preventDefault()
-            handleAdd()
-          }
-        }}
-        placeholder={t('tagBar.addTagPlaceholder')}
-        className="min-h-11 w-full flex-1 text-xs sm:h-6 sm:min-h-0 sm:w-28 sm:flex-none"
-      />
+      {adding ? (
+        <div className="flex min-w-0 items-center gap-1">
+          <Input
+            ref={inputRef}
+            value={value}
+            onChange={(e) => setValue(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault()
+                handleAdd()
+              }
+              if (e.key === 'Escape') {
+                setValue('')
+                setAdding(false)
+              }
+            }}
+            placeholder={t('tagBar.addTagPlaceholder')}
+            className="h-9 min-h-9 w-32 text-xs sm:h-7 sm:min-h-0"
+          />
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            disabled={!value.trim()}
+            aria-label={t('tagBar.confirmAddTag')}
+            onClick={handleAdd}
+          >
+            <Check />
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            aria-label={t('common.cancel')}
+            onClick={() => {
+              setValue('')
+              setAdding(false)
+            }}
+          >
+            <X />
+          </Button>
+        </div>
+      ) : (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="rounded-full"
+          onClick={() => setAdding(true)}
+        >
+          <Plus data-icon="inline-start" />
+          {t('tagBar.addTagButton')}
+        </Button>
+      )}
     </div>
   )
 }

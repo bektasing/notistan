@@ -37,10 +37,19 @@ function extensionForImage(file: File) {
   return (mimeExtension[file.type] ?? nameExtension) || 'jpg'
 }
 
-export async function uploadImage(file: File, userId: string): Promise<string> {
-  if (!isSupabaseConfigured || !supabase) {
-    throw new Error(translate(useUIStore.getState().language, 'editor.errorSignInForImage'))
-  }
+function fileToDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () =>
+      typeof reader.result === 'string'
+        ? resolve(reader.result)
+        : reject(new Error('Image could not be read'))
+    reader.onerror = () => reject(reader.error ?? new Error('Image could not be read'))
+    reader.readAsDataURL(file)
+  })
+}
+
+export async function uploadImage(file: File, userId?: string): Promise<string> {
   if (!file.type.startsWith('image/')) {
     throw new Error(
       translate(useUIStore.getState().language, 'editor.errorInvalidImage'),
@@ -48,6 +57,10 @@ export async function uploadImage(file: File, userId: string): Promise<string> {
   }
 
   const compressed = await compressImage(file)
+  if (!userId || !isSupabaseConfigured || !supabase) {
+    return fileToDataUrl(compressed)
+  }
+
   const extension = extensionForImage(compressed)
   const path = `${userId}/${crypto.randomUUID()}.${extension}`
 

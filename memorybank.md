@@ -2,7 +2,7 @@
 
 ## 1. Proje Vizyonu ve Temel Hedefler
 * **Proje Adı:** Notistan
-* **Güncel Sürüm:** v1.0 (`1.0.0`)
+* **Güncel Sürüm:** v1.1 (`1.1.0`)
 * **Yayın Durumu:** İlk kararlı sürüm
 * **Konsept:** Notion'ın karmaşık veritabanı ve blok yapılarından arındırılmış; geleneksel klasörleme, hızlı not alma ve görev (todo) takibini birleştiren şık, minimalist bir kişisel arşiv ve üretkenlik uygulaması.
 * **Tasarım Dili:** Tailwind CSS + shadcn/ui estetiği. Asla slash (/) komutları olmayacak; klasik, sezgisel bir arayüz ve sabit araç çubuğu kullanılacak.
@@ -239,6 +239,6 @@ v1.0; landing page, uygulama çalışma alanı, mobil deneyim, gelişmiş payla�
 * Landing page kartları, footer, geliştirici paneli, Ayarlar ve Görevler görünümü küçük ekranlarda tek sütunlu ve dokunmatik alanları en az 44 piksel olacak şekilde düzenlenmiştir.
 
 ### 11.5 Sürüm Kaynakları
-* Kullanıcıya gösterilen sürüm `src/lib/version.ts` içinde `1.0` olarak tutulur.
-* Web paketi `package.json`/`package-lock.json`, Tauri paketi `src-tauri/Cargo.toml`/`tauri.conf.json` ve Android paketi `android/app/build.gradle` içinde `1.0.0` olarak eşitlenmiştir.
-* Android `versionCode`, mağaza güncelleme sırasını korumak için `4` değerine yükseltilmiştir.
+* Kullanıcıya gösterilen sürüm `src/lib/version.ts` içinde `1.1` olarak tutulur.
+* Web paketi `package.json`/`package-lock.json`, Tauri paketi `src-tauri/Cargo.toml`/`tauri.conf.json` ve Android paketi `android/app/build.gradle` içinde `1.1.0` olarak eşitlenmiştir.
+* Android `versionCode`, mağaza güncelleme sırasını korumak için `5` değerine yükseltilmiştir.

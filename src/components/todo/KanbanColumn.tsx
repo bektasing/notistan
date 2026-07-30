@@ -49,8 +49,9 @@ export function KanbanColumn({
 
   return (
     <div
+      data-kanban-status={status}
       className={cn(
-        'flex w-full min-w-0 shrink-0 flex-col rounded-xl border-2 bg-muted/10 md:w-80 md:min-w-80',
+        'flex h-full w-[calc(100dvw-1.5rem)] min-w-[calc(100dvw-1.5rem)] shrink-0 snap-center flex-col rounded-xl border-2 bg-muted/10 md:w-80 md:min-w-80',
         borderClass,
         className,
       )}

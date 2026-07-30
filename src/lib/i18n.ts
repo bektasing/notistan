@@ -59,6 +59,27 @@ const tr: Dict = {
   'workspace.openMenu': 'Menüyü aç',
   'workspace.navigation': 'Notistan menüsü',
 
+  // tutorials
+  'tutorial.welcomeTitle': 'Notistan’a hoş geldiniz',
+  'tutorial.welcomeDescription':
+    'Notlarınıza, paylaşımlı klasörlere ve ayarlara sol menüden ulaşabilirsiniz. Mobilde menüyü sol üstteki simge açar.',
+  'tutorial.organizeTitle': 'Notlar ve görevler bir arada',
+  'tutorial.organizeDescription':
+    'Klasörlerinizi oluşturun, notlarınızı düzenleyin ve üstteki sekmelerden görev panosuna geçin.',
+  'tutorial.syncTitle': 'İsterseniz her yerde devam edin',
+  'tutorial.syncDescription':
+    'Notistan çevrimdışı çalışır. Hesabınıza giriş yaparsanız otomatik eşitleme ve paylaşım özelliklerini de kullanabilirsiniz.',
+  'tutorial.step': '{current}/{total}',
+  'tutorial.skip': 'Geç',
+  'tutorial.next': 'İleri',
+  'tutorial.start': 'Başla',
+  'kanbanTutorial.title': 'Görev panosunda gezinme',
+  'kanbanTutorial.description':
+    'Diğer görev sütunlarını görmek için panoyu sağa veya sola kaydırın.',
+  'kanbanTutorial.dragHint':
+    'Bir görevi taşımak için karta kısa süre basılı tutun, ardından hedef sütuna sürükleyin.',
+  'kanbanTutorial.gotIt': 'Anladım',
+
   // landing page
   'landing.homeAria': 'Notistan ana sayfa',
   'landing.languageLabel': 'Dil seçin',
@@ -219,9 +240,17 @@ const tr: Dict = {
   'editor.expandDialogDescription': 'Metni rahatça okuyup düzenleyebilirsiniz.',
   'editor.voiceDialogTitle': 'Sesli Not',
   'editor.voiceDialogDescription': 'Konuşmanız metne dönüştürüldü. Düzenleyip nota ekleyebilirsiniz.',
+  'editor.errorSpeechUnavailable':
+    'Bu cihazda konuşma tanıma özelliği kullanılamıyor.',
+  'editor.errorSpeechPermission':
+    'Sesli not için mikrofon ve konuşma tanıma izni vermelisiniz.',
+  'editor.errorSpeechFailed':
+    'Sesli not başlatılamadı. Mikrofon iznini kontrol edip yeniden deneyin.',
 
   // tag bar
   'tagBar.addTagPlaceholder': 'Etiket ekle...',
+  'tagBar.addTagButton': 'Etiket',
+  'tagBar.confirmAddTag': 'Etiketi ekle',
   'tagBar.removeTagAria': '{tag} etiketini kaldır',
 
   // theme
@@ -432,6 +461,26 @@ const en: Dict = {
   'workspace.openMenu': 'Open menu',
   'workspace.navigation': 'Notistan navigation',
 
+  'tutorial.welcomeTitle': 'Welcome to Notistan',
+  'tutorial.welcomeDescription':
+    'Use the sidebar to reach your notes, shared folders, and settings. On mobile, the icon in the top-left opens the menu.',
+  'tutorial.organizeTitle': 'Notes and tasks together',
+  'tutorial.organizeDescription':
+    'Create folders, organize your notes, and switch to the task board using the tabs at the top.',
+  'tutorial.syncTitle': 'Continue anywhere when you want',
+  'tutorial.syncDescription':
+    'Notistan works offline. Sign in to also use automatic sync and sharing.',
+  'tutorial.step': '{current}/{total}',
+  'tutorial.skip': 'Skip',
+  'tutorial.next': 'Next',
+  'tutorial.start': 'Get started',
+  'kanbanTutorial.title': 'Navigate the task board',
+  'kanbanTutorial.description':
+    'Swipe the board left or right to see the other task columns.',
+  'kanbanTutorial.dragHint':
+    'To move a task, briefly press and hold its card, then drag it to the target column.',
+  'kanbanTutorial.gotIt': 'Got it',
+
   'landing.homeAria': 'Notistan home page',
   'landing.languageLabel': 'Select language',
   'landing.openApp': 'Open Notistan',
@@ -583,8 +632,16 @@ const en: Dict = {
   'editor.expandDialogDescription': 'Comfortably read and edit the text.',
   'editor.voiceDialogTitle': 'Voice Note',
   'editor.voiceDialogDescription': 'Your speech has been transcribed. Edit and add to your note.',
+  'editor.errorSpeechUnavailable':
+    'Speech recognition is not available on this device.',
+  'editor.errorSpeechPermission':
+    'Microphone and speech recognition permissions are required for voice notes.',
+  'editor.errorSpeechFailed':
+    'Voice notes could not start. Check microphone permission and try again.',
 
   'tagBar.addTagPlaceholder': 'Add tag...',
+  'tagBar.addTagButton': 'Tag',
+  'tagBar.confirmAddTag': 'Add tag',
   'tagBar.removeTagAria': 'Remove {tag} tag',
 
   'theme.placeholder': 'Select a theme',
@@ -783,6 +840,26 @@ const es: Dict = {
   'workspace.openMenu': 'Abrir menú',
   'workspace.navigation': 'Navegación de Notistan',
 
+  'tutorial.welcomeTitle': 'Te damos la bienvenida a Notistan',
+  'tutorial.welcomeDescription':
+    'Usa el panel lateral para acceder a tus notas, carpetas compartidas y ajustes. En móvil, el icono superior izquierdo abre el menú.',
+  'tutorial.organizeTitle': 'Notas y tareas juntas',
+  'tutorial.organizeDescription':
+    'Crea carpetas, organiza tus notas y abre el tablero de tareas desde las pestañas superiores.',
+  'tutorial.syncTitle': 'Continúa donde quieras',
+  'tutorial.syncDescription':
+    'Notistan funciona sin conexión. Inicia sesión para usar también la sincronización automática y las funciones compartidas.',
+  'tutorial.step': '{current}/{total}',
+  'tutorial.skip': 'Omitir',
+  'tutorial.next': 'Siguiente',
+  'tutorial.start': 'Empezar',
+  'kanbanTutorial.title': 'Navega por el tablero',
+  'kanbanTutorial.description':
+    'Desliza el tablero hacia la izquierda o la derecha para ver las demás columnas.',
+  'kanbanTutorial.dragHint':
+    'Para mover una tarea, mantén pulsada su tarjeta brevemente y arrástrala a la columna de destino.',
+  'kanbanTutorial.gotIt': 'Entendido',
+
   'landing.homeAria': 'Página principal de Notistan',
   'landing.languageLabel': 'Seleccionar idioma',
   'landing.openApp': 'Abrir Notistan',
@@ -939,8 +1016,16 @@ const es: Dict = {
   'editor.expandDialogDescription': 'Lee y edita el texto cómodamente.',
   'editor.voiceDialogTitle': 'Nota de voz',
   'editor.voiceDialogDescription': 'Tu discurso ha sido transcrito. Edítalo y añádelo a tu nota.',
+  'editor.errorSpeechUnavailable':
+    'El reconocimiento de voz no está disponible en este dispositivo.',
+  'editor.errorSpeechPermission':
+    'Las notas de voz requieren permisos de micrófono y reconocimiento de voz.',
+  'editor.errorSpeechFailed':
+    'No se pudo iniciar la nota de voz. Comprueba el permiso del micrófono e inténtalo de nuevo.',
 
   'tagBar.addTagPlaceholder': 'Añadir etiqueta...',
+  'tagBar.addTagButton': 'Etiqueta',
+  'tagBar.confirmAddTag': 'Añadir etiqueta',
   'tagBar.removeTagAria': 'Quitar etiqueta {tag}',
 
   'theme.placeholder': 'Selecciona un tema',

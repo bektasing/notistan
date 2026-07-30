@@ -5,6 +5,7 @@ import {
   type ClipboardEvent as ReactClipboardEvent,
   type MouseEvent as ReactMouseEvent,
 } from 'react'
+import { Capacitor, type PluginListenerHandle } from '@capacitor/core'
 import { NotebookPen } from 'lucide-react'
 
 import { useAuthStore } from '@/store/useAuthStore'
@@ -99,10 +100,49 @@ export function NoteEditor({ note, actions }: NoteEditorProps) {
   const [expandDraft, setExpandDraft] = useState('')
   const editingBoxRef = useRef<HTMLElement | null>(null)
   const [isListening, setIsListening] = useState(false)
-  const [dictationSupported] = useState(isSpeechRecognitionSupported)
+  const [dictationSupported, setDictationSupported] = useState(
+    () => isSpeechRecognitionSupported() || Capacitor.isNativePlatform(),
+  )
+  const [dictationError, setDictationError] = useState<string | null>(null)
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null)
+  const nativeSpeechListenersRef = useRef<PluginListenerHandle[]>([])
   const [voiceDialogOpen, setVoiceDialogOpen] = useState(false)
   const [voiceDraft, setVoiceDraft] = useState('')
+  const voiceDraftRef = useRef('')
+
+  const updateVoiceDraft = (value: string) => {
+    voiceDraftRef.current = value
+    setVoiceDraft(value)
+  }
+
+  const removeNativeSpeechListeners = async () => {
+    const listeners = nativeSpeechListenersRef.current.splice(0)
+    await Promise.allSettled(listeners.map((listener) => listener.remove()))
+  }
+
+  const finishDictation = () => {
+    setIsListening(false)
+    recognitionRef.current = null
+    if (voiceDraftRef.current.trim()) setVoiceDialogOpen(true)
+  }
+
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return
+    let cancelled = false
+
+    void import('@capgo/capacitor-speech-recognition')
+      .then(({ SpeechRecognition }) => SpeechRecognition.available())
+      .then(({ available }) => {
+        if (!cancelled) setDictationSupported(available)
+      })
+      .catch(() => {
+        if (!cancelled) setDictationSupported(false)
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   useEffect(() => {
     setTitle(note?.title ?? '')
@@ -110,13 +150,31 @@ export function NoteEditor({ note, actions }: NoteEditorProps) {
       contentRef.current.innerHTML = note?.content ?? ''
     }
     setInTable(false)
+    voiceDraftRef.current = ''
+    setVoiceDraft('')
     recognitionRef.current?.stop()
+    if (
+      Capacitor.isNativePlatform() &&
+      nativeSpeechListenersRef.current.length > 0
+    ) {
+      void import('@capgo/capacitor-speech-recognition')
+        .then(({ SpeechRecognition }) => SpeechRecognition.forceStop())
+        .catch(() => undefined)
+      void removeNativeSpeechListeners()
+      setIsListening(false)
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only re-sync when switching notes, not on every keystroke
   }, [note?.id])
 
   useEffect(() => {
     return () => {
       recognitionRef.current?.stop()
+      void removeNativeSpeechListeners()
+      if (Capacitor.isNativePlatform()) {
+        void import('@capgo/capacitor-speech-recognition')
+          .then(({ SpeechRecognition }) => SpeechRecognition.forceStop())
+          .catch(() => undefined)
+      }
     }
   }, [])
 
@@ -274,7 +332,7 @@ export function NoteEditor({ note, actions }: NoteEditorProps) {
       document.execCommand('insertText', false, `${voiceDraft.trim()} `)
       handleContentInput()
     }
-    setVoiceDraft('')
+    updateVoiceDraft('')
     setVoiceDialogOpen(false)
   }
 
@@ -287,14 +345,103 @@ export function NoteEditor({ note, actions }: NoteEditorProps) {
     editingBoxRef.current = null
   }
 
-  const handleToggleDictation = () => {
+  const handleNativeDictation = async () => {
+    const { SpeechRecognition } = await import(
+      '@capgo/capacitor-speech-recognition'
+    )
+
+    if (isListening) {
+      try {
+        try {
+          const lastResult = await SpeechRecognition.getLastPartialResult()
+          if (lastResult.available && lastResult.text.trim()) {
+            updateVoiceDraft(lastResult.text)
+          }
+        } catch {
+          // The latest partial event still contains the usable transcript.
+        }
+        await SpeechRecognition.forceStop()
+      } finally {
+        await removeNativeSpeechListeners()
+        finishDictation()
+      }
+      return
+    }
+
+    const locale =
+      language === 'tr' ? 'tr-TR' : language === 'es' ? 'es-ES' : 'en-US'
+    const { available } = await SpeechRecognition.available()
+    if (!available) {
+      setDictationSupported(false)
+      setDictationError(t('editor.errorSpeechUnavailable'))
+      return
+    }
+
+    let permission = await SpeechRecognition.checkPermissions()
+    if (permission.speechRecognition !== 'granted') {
+      permission = await SpeechRecognition.requestPermissions()
+    }
+    if (permission.speechRecognition !== 'granted') {
+      setDictationError(t('editor.errorSpeechPermission'))
+      return
+    }
+
+    await removeNativeSpeechListeners()
+    updateVoiceDraft('')
+    setDictationError(null)
+
+    nativeSpeechListenersRef.current = [
+      await SpeechRecognition.addListener('partialResults', (event) => {
+        const transcript =
+          event.accumulatedText ?? event.matches?.[0] ?? event.accumulated ?? ''
+        if (transcript.trim()) updateVoiceDraft(transcript)
+      }),
+      await SpeechRecognition.addListener('listeningState', (event) => {
+        if (event.status === 'stopped' || event.state === 'stopped') {
+          finishDictation()
+          void removeNativeSpeechListeners()
+        }
+      }),
+      await SpeechRecognition.addListener('error', () => {
+        setDictationError(t('editor.errorSpeechFailed'))
+        setIsListening(false)
+        void removeNativeSpeechListeners()
+      }),
+    ]
+
+    setIsListening(true)
+    await SpeechRecognition.start({
+      language: locale,
+      maxResults: 1,
+      partialResults: true,
+      popup: false,
+      addPunctuation: true,
+    })
+  }
+
+  const handleToggleDictation = async () => {
+    if (Capacitor.isNativePlatform()) {
+      try {
+        await handleNativeDictation()
+      } catch {
+        setIsListening(false)
+        setDictationError(t('editor.errorSpeechFailed'))
+        await removeNativeSpeechListeners()
+      }
+      return
+    }
+
     if (isListening) {
       recognitionRef.current?.stop()
       return
     }
     const recognition = createSpeechRecognition()
-    if (!recognition) return
+    if (!recognition) {
+      setDictationError(t('editor.errorSpeechUnavailable'))
+      return
+    }
 
+    setDictationError(null)
     recognition.lang = language === 'tr' ? 'tr-TR' : language === 'es' ? 'es-ES' : 'en-US'
     recognition.continuous = false
     recognition.interimResults = true
@@ -304,31 +451,28 @@ export function NoteEditor({ note, actions }: NoteEditorProps) {
         const result = event.results[i]
         transcript += result[0].transcript
       }
-      setVoiceDraft(transcript)
+      updateVoiceDraft(transcript)
     }
     recognition.onerror = () => {
       setIsListening(false)
-      setVoiceDialogOpen(false)
+      setDictationError(t('editor.errorSpeechFailed'))
     }
     recognition.onend = () => {
-      setIsListening(false)
-      recognitionRef.current = null
-      if (voiceDraft.trim()) {
-        setVoiceDialogOpen(true)
-      }
+      finishDictation()
     }
 
-    setVoiceDraft('')
+    updateVoiceDraft('')
     recognitionRef.current = recognition
-    recognition.start()
-    setIsListening(true)
+    try {
+      recognition.start()
+      setIsListening(true)
+    } catch {
+      recognitionRef.current = null
+      setDictationError(t('editor.errorSpeechFailed'))
+    }
   }
 
   const handleInsertImageClick = () => {
-    if (!session) {
-      setImageError(t('editor.errorSignInForImage'))
-      return
-    }
     const root = contentRef.current
     const selection = window.getSelection()
     const selectedRange =
@@ -350,12 +494,10 @@ export function NoteEditor({ note, actions }: NoteEditorProps) {
   }
 
   const handleImageFileSelected = async (file: File) => {
-    if (!session) return
-
     setImageError(null)
     setUploadingImage(true)
     try {
-      const url = await uploadImage(file, session.user.id)
+      const url = await uploadImage(file, session?.user.id)
       const root = contentRef.current
       if (!root) throw new Error(t('editor.errorImageInsertFailed'))
 
@@ -414,6 +556,11 @@ export function NoteEditor({ note, actions }: NoteEditorProps) {
         isListening={isListening}
         dictationSupported={dictationSupported}
       />
+      {dictationError && (
+        <p role="alert" className="px-3 pb-1 text-xs text-destructive">
+          {dictationError}
+        </p>
+      )}
       <ImageDropDialog
         open={imageDialogOpen}
         onOpenChange={(next) => {
@@ -483,7 +630,7 @@ export function NoteEditor({ note, actions }: NoteEditorProps) {
         open={voiceDialogOpen}
         onOpenChange={(next) => {
           setVoiceDialogOpen(next)
-          if (!next) setVoiceDraft('')
+          if (!next) updateVoiceDraft('')
         }}
       >
         <DialogContent className="sm:max-w-lg">
@@ -494,14 +641,14 @@ export function NoteEditor({ note, actions }: NoteEditorProps) {
           <Textarea
             autoFocus
             value={voiceDraft}
-            onChange={(e) => setVoiceDraft(e.target.value)}
+            onChange={(e) => updateVoiceDraft(e.target.value)}
             className="min-h-[200px] resize-none"
           />
           <DialogFooter>
             <Button
               variant="outline"
               onClick={() => {
-                setVoiceDraft('')
+                updateVoiceDraft('')
                 setVoiceDialogOpen(false)
               }}
             >
