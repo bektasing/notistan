@@ -2,7 +2,7 @@ import { useStore } from '@/store/useStore'
 import { NoteEditor } from '@/components/editor/NoteEditor'
 
 interface NotesSectionProps {
-  groupId: string
+  groupId: string | null
 }
 
 export function NotesSection({ groupId }: NotesSectionProps) {
@@ -12,7 +12,9 @@ export function NotesSection({ groupId }: NotesSectionProps) {
   const addNoteTag = useStore((s) => s.addNoteTag)
   const removeNoteTag = useStore((s) => s.removeNoteTag)
 
-  const activeNote = notes.find((n) => n.id === activeItemId && n.groupId === groupId) ?? null
+  const activeNote =
+    notes.find((n) => n.id === activeItemId && (groupId === null ? true : n.groupId === groupId)) ??
+    null
 
   return (
     <div className="flex min-h-0 flex-1 overflow-hidden">

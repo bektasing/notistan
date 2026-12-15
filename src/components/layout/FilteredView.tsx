@@ -23,10 +23,12 @@ export function FilteredView({ tag }: FilteredViewProps) {
   const setActiveView = useUIStore((s) => s.setActiveView)
   const setActiveTagFilter = useUIStore((s) => s.setActiveTagFilter)
 
-  const matchingNotes = notes.filter((note) => note.tags?.includes(tag))
+  const matchingNotes = notes.filter(
+    (note) => !note.deletedAt && !note.archivedAt && note.tags?.includes(tag),
+  )
   const matchingTodos = todos.filter((todo) => todo.tags?.includes(tag))
 
-  const openNote = (groupId: string, noteId: string) => {
+  const openNote = (groupId: string | null, noteId: string) => {
     setActiveGroup(groupId)
     setActiveView('notes')
     setActiveItem(noteId)

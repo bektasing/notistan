@@ -57,7 +57,7 @@ export function NoteSearchDialog({
     const makeResult = (
       kind: 'local' | 'shared',
       id: string,
-      groupId: string,
+      groupId: string | null,
       title: string,
       context: string,
       area: NoteSearchTargetArea,
@@ -76,7 +76,9 @@ export function NoteSearchDialog({
       lineNumber,
     })
 
-    const localResults = notes.flatMap((note) => {
+    const localResults = notes
+      .filter((note) => !note.deletedAt)
+      .flatMap((note) => {
       const title = note.title || t('sidebar.untitledNote')
       const context =
         groups.find((group) => group.id === note.groupId)?.name ??
@@ -273,7 +275,7 @@ export function NoteSearchDialog({
                     onClick={() => {
                       setActiveTagFilter(null)
                       setActiveView('notes')
-                      if (result.kind === 'shared') {
+                      if (result.kind === 'shared' && result.groupId) {
                         setActiveItem(null)
                         setActiveSection('shared-notes')
                         selectSharedDocument(result.groupId, result.id)

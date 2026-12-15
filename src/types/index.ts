@@ -2,16 +2,21 @@ export interface Group {
   id: string;
   name: string;
   icon?: string;
+  color?: string;
   createdAt: number;
+  updatedAt?: number;
 }
 
 export interface Note {
   id: string;
-  groupId: string;
+  groupId: string | null;
   title: string;
   content: string;
   updatedAt: number;
   tags?: string[];
+  isPinned?: boolean;
+  archivedAt?: number | null;
+  deletedAt?: number | null;
 }
 
 export type TodoStatus = 'todo' | 'in-progress' | 'done';
@@ -28,6 +33,7 @@ export interface Todo {
   text: string;
   isCompleted: boolean;
   createdAt: number;
+  updatedAt?: number;
   tags?: string[];
   status: TodoStatus;
   subtasks: Subtask[];
@@ -87,11 +93,25 @@ export interface AppState {
   activeItemId: string | null;
 
   // CRUD Aksiyonları
-  addGroup: (name: string, icon?: string) => void;
+  addGroup: (name: string, icon?: string, color?: string) => string;
+  renameGroup: (id: string, name: string) => void;
+  updateGroupAppearance: (
+    id: string,
+    appearance: { icon?: string | null; color?: string | null },
+  ) => void;
+  reorderGroups: (orderedIds: string[]) => void;
   deleteGroup: (id: string) => void;
-  addNote: (groupId: string, title: string) => void;
+  addNote: (groupId: string | null, title: string) => string;
   updateNote: (id: string, content: string, title?: string) => void;
+  moveNote: (id: string, targetGroupId: string | null) => void;
+  togglePinNote: (id: string) => void;
+  archiveNote: (id: string) => void;
+  unarchiveNote: (id: string) => void;
   deleteNote: (id: string) => void;
+  restoreNote: (id: string) => void;
+  permanentlyDeleteNote: (id: string) => void;
+  emptyTrash: () => void;
+  purgeExpiredTrash: (maxAgeMs?: number) => void;
   addNoteTag: (id: string, tag: string) => void;
   removeNoteTag: (id: string, tag: string) => void;
   addTodo: (groupId: string, text: string) => void;
