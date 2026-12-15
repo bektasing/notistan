@@ -3,6 +3,7 @@ import {
   useRef,
   useState,
   type ClipboardEvent as ReactClipboardEvent,
+  type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent as ReactMouseEvent,
 } from 'react'
 import { Capacitor, type PluginListenerHandle } from '@capacitor/core'
@@ -13,7 +14,7 @@ import { uploadImage } from '@/lib/image-upload'
 import { useDebouncedCallback } from '@/hooks/use-debounced-callback'
 import { useTranslation } from '@/hooks/use-translation'
 import { findSearchableTextRange, normalizeSearchText } from '@/lib/note-search'
-import { cn } from '@/lib/utils'
+import { cn, stripHtml } from '@/lib/utils'
 import { useUIStore } from '@/store/useUIStore'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
@@ -28,9 +29,14 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { EditorToolbar } from '@/components/editor/EditorToolbar'
+import { FloatingFormatBar } from '@/components/editor/FloatingFormatBar'
 import { ImageDropDialog } from '@/components/editor/ImageDropDialog'
 import { TableToolbar } from '@/components/editor/TableToolbar'
 import { TagBar } from '@/components/editor/TagBar'
+import {
+  CloudSyncStatusIcon,
+  SYNC_STATUS_META,
+} from '@/components/layout/CloudSyncStatus'
 import {
   addColumn,
   addRow,
@@ -57,6 +63,7 @@ export interface NoteEditorNote {
   title: string
   content: string
   tags?: string[]
+  updatedAt?: number | string
 }
 
 export interface NoteEditorActions {
@@ -81,6 +88,7 @@ const CONTENT_PLACEHOLDER_CLASS: Record<string, string> = {
 export function NoteEditor({ note, actions }: NoteEditorProps) {
   const { t, language } = useTranslation()
   const session = useAuthStore((s) => s.session)
+  const syncStatus = useAuthStore((s) => s.syncStatus)
   const contentRef = useRef<HTMLDivElement>(null)
   const titleInputRef = useRef<HTMLInputElement>(null)
   const editorBodyRef = useRef<HTMLDivElement>(null)
@@ -310,7 +318,18 @@ export function NoteEditor({ note, actions }: NoteEditorProps) {
   }
 
   const handleContentClick = (e: ReactMouseEvent<HTMLDivElement>) => {
-    const actionEl = (e.target as HTMLElement).closest('[data-action]') as HTMLElement | null
+    const target = e.target as HTMLElement
+    if (
+      target instanceof HTMLInputElement &&
+      target.type === 'checkbox' &&
+      target.closest('[data-checklist-item]')
+    ) {
+      target.toggleAttribute('checked', target.checked)
+      handleContentInput()
+      return
+    }
+
+    const actionEl = target.closest('[data-action]') as HTMLElement | null
     if (!actionEl) return
     const box = actionEl.closest('[data-clipboard-box]') as HTMLElement | null
     if (!box) return
@@ -322,6 +341,61 @@ export function NoteEditor({ note, actions }: NoteEditorProps) {
       setExpandDialogOpen(true)
     } else if (actionEl.dataset.action === 'embed') {
       dissolveClipboardBox(box)
+      handleContentInput()
+    }
+  }
+
+  const handleContentKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (e.key !== ' ') return
+    const selection = window.getSelection()
+    if (!selection || !selection.isCollapsed || selection.rangeCount === 0) return
+
+    const range = selection.getRangeAt(0)
+    const node = range.startContainer
+    if (node.nodeType !== Node.TEXT_NODE) return
+
+    const textBefore = (node.textContent ?? '').slice(0, range.startOffset)
+    if (textBefore === '-' || textBefore === '*') {
+      e.preventDefault()
+      const deleteRange = document.createRange()
+      deleteRange.setStart(node, 0)
+      deleteRange.setEnd(node, range.startOffset)
+      deleteRange.deleteContents()
+      document.execCommand('insertUnorderedList')
+      handleContentInput()
+      return
+    }
+
+    if (textBefore === '[]' || textBefore === '[ ]') {
+      e.preventDefault()
+      const deleteRange = document.createRange()
+      deleteRange.setStart(node, 0)
+      deleteRange.setEnd(node, range.startOffset)
+      deleteRange.deleteContents()
+
+      const wrapper = document.createElement('div')
+      wrapper.dataset.checklistItem = 'true'
+      wrapper.className = 'my-0.5 flex items-start gap-2'
+
+      const checkbox = document.createElement('input')
+      checkbox.type = 'checkbox'
+      checkbox.className = 'mt-1.5 size-4 shrink-0 cursor-pointer accent-primary'
+
+      const label = document.createElement('span')
+      label.className = 'flex-1 outline-none'
+      label.appendChild(document.createTextNode('\u200B'))
+
+      wrapper.appendChild(checkbox)
+      wrapper.appendChild(label)
+
+      const insertRange = selection.getRangeAt(0)
+      insertRange.insertNode(wrapper)
+
+      const caretRange = document.createRange()
+      caretRange.setStart(label.firstChild!, 1)
+      caretRange.collapse(true)
+      selection.removeAllRanges()
+      selection.addRange(caretRange)
       handleContentInput()
     }
   }
@@ -613,18 +687,60 @@ export function NoteEditor({ note, actions }: NoteEditorProps) {
             contentEditable
             suppressContentEditableWarning
             onInput={handleContentInput}
+            onKeyDown={handleContentKeyDown}
             onPaste={handlePaste}
             onMouseDown={handleContentMouseDown}
             onClick={handleContentClick}
             role="textbox"
             aria-multiline="true"
             className={cn(
-              "note-editor-content min-h-[300px] text-sm leading-[28px] text-foreground outline-none empty:before:text-muted-foreground [&_h2]:mt-3 [&_h2]:mb-1 [&_h2]:text-xl [&_h2]:font-semibold [&_ol]:list-decimal [&_ol]:pl-5 [&_ul]:list-disc [&_ul]:pl-5 [&_td]:min-w-16",
+              "note-editor-content min-h-[300px] text-sm leading-[28px] text-foreground outline-none empty:before:text-muted-foreground [&_a]:text-primary [&_a]:underline [&_h2]:mt-3 [&_h2]:mb-1 [&_h2]:text-xl [&_h2]:font-semibold [&_ol]:list-decimal [&_ol]:pl-5 [&_ul]:list-disc [&_ul]:pl-5 [&_td]:min-w-16 [&_[data-checklist-item]:has(input:checked)_span]:text-muted-foreground [&_[data-checklist-item]:has(input:checked)_span]:line-through",
               CONTENT_PLACEHOLDER_CLASS[language],
             )}
           />
+          <FloatingFormatBar
+            containerRef={contentRef}
+            onContentMutated={handleContentInput}
+          />
         </div>
       </ScrollArea>
+
+      <div className="flex items-center justify-between gap-3 border-t px-4 py-1.5 text-[11px] text-muted-foreground/80">
+        <div className="flex items-center gap-2.5 truncate">
+          <span>
+            {t('editor.wordCount', {
+              count: stripHtml(note.content)
+                .trim()
+                .split(/\s+/)
+                .filter(Boolean).length,
+            })}
+          </span>
+          {note.updatedAt && (
+            <>
+              <span aria-hidden="true">·</span>
+              <span>
+                {new Intl.DateTimeFormat(
+                  language === 'tr' ? 'tr-TR' : language === 'es' ? 'es-ES' : 'en-US',
+                  {
+                    day: 'numeric',
+                    month: 'short',
+                    hour: '2-digit',
+                    minute: '2-digit',
+                  },
+                ).format(new Date(note.updatedAt))}
+              </span>
+            </>
+          )}
+        </div>
+        {session && (
+          <div className="flex shrink-0 items-center gap-1 [&_svg]:size-3">
+            <CloudSyncStatusIcon status={syncStatus} />
+            <span className={cn('hidden sm:inline', SYNC_STATUS_META[syncStatus].className)}>
+              {t(SYNC_STATUS_META[syncStatus].labelKey)}
+            </span>
+          </div>
+        )}
+      </div>
 
       <Dialog
         open={voiceDialogOpen}
