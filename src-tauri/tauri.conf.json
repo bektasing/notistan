@@ -1,7 +1,7 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
-  "productName": "notistan",
-  "version": "1.1.0",
+  "productName": "Notistan",
+  "version": "1.2.0",
   "identifier": "com.bektasing.notistan",
   "build": {
     "frontendDist": "../dist",
@@ -12,9 +12,11 @@
   "app": {
     "windows": [
       {
-        "title": "notistan",
-        "width": 800,
-        "height": 600,
+        "title": "Notistan",
+        "width": 1120,
+        "height": 740,
+        "minWidth": 720,
+        "minHeight": 520,
         "resizable": true,
         "fullscreen": false
       }
@@ -25,7 +27,7 @@
   },
   "bundle": {
     "active": true,
-    "targets": "all",
+    "targets": ["dmg", "nsis"],
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",

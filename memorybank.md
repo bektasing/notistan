@@ -2,7 +2,7 @@
 
 ## 1. Proje Vizyonu ve Temel Hedefler
 * **Proje Adı:** Notistan
-* **Güncel Sürüm:** v1.1 (`1.1.0`)
+* **Güncel Sürüm:** v1.2 (`1.2.0`)
 * **Yayın Durumu:** İlk kararlı sürüm
 * **Konsept:** Notion'ın karmaşık veritabanı ve blok yapılarından arındırılmış; geleneksel klasörleme, hızlı not alma ve görev (todo) takibini birleştiren şık, minimalist bir kişisel arşiv ve üretkenlik uygulaması.
 * **Tasarım Dili:** Tailwind CSS + shadcn/ui estetiği. Asla slash (/) komutları olmayacak; klasik, sezgisel bir arayüz ve sabit araç çubuğu kullanılacak.
@@ -241,4 +241,26 @@ v1.0; landing page, uygulama çalışma alanı, mobil deneyim, gelişmiş payla�
 ### 11.5 Sürüm Kaynakları
 * Kullanıcıya gösterilen sürüm `src/lib/version.ts` içinde `1.1` olarak tutulur.
 * Web paketi `package.json`/`package-lock.json`, Tauri paketi `src-tauri/Cargo.toml`/`tauri.conf.json` ve Android paketi `android/app/build.gradle` içinde `1.1.0` olarak eşitlenmiştir.
-* Android `versionCode`, mağaza güncelleme sırasını korumak için `5` değerine yükseltilmiştir.
+* **Android `versionCode`:** `7` (`versionName "1.2.0"`).
+
+## 12. v1.2 — Klasörsüz Notlar, Arşiv, Çöp Kutusu, Editör ve Masaüstü Paketleme
+
+v1.2, günlük not alma sürtünmesini ortadan kaldıran klasör/not yönetimi iyileştirmelerini, çoklu cihaz güvenli senkronizasyonu, editör yeniliklerini, Landing Page indirmelerini ve Tauri masaüstü dağıtım otomasyonunu ekler.
+
+### 12.1 Veri Modeli, Çöp Kutusu ve Güvenli Senkronizasyon
+* `Note` modeli `groupId: string | null`, `isPinned?: boolean`, `archivedAt?: number | null` ve `deletedAt?: number | null` alanlarıyla genişletildi; `Group` modeline `icon` ve `color` desteği eklendi (`useStore` persist `version: 2`, geriye dönük tam uyumlu).
+* `deleteNote` artık notu 30 günlük Çöp Kutusu'na taşır (`restoreNote`, `permanentlyDeleteNote`, `emptyTrash`, `purgeExpiredTrash`).
+* `src/lib/sync.ts`, bulut satırı yerelden yeniyken körü körüne üzerine yazmak yerine `id` + `updatedAt` bazlı öğe düzeyinde birleştirme (merge) yapar.
+
+### 12.2 Sidebar, Editör ve Komut Paleti
+* Sidebar üstüne tek tık **Hızlı Not** eklendi; klasörsüz notlar klasörlerin üstünde listelenir.
+* Klasörler `@dnd-kit/sortable` ile sürükle-bırak sıralanabilir, yeniden adlandırılabilir ve ikon/renk atanabilir.
+* Satır aksiyonları tek `⋯` (`ActionMenu`) altında toplandı; Arşiv ve Çöp Kutusu bölümleri ile 5 saniyelik `UndoToast` eklendi.
+* `MainPanel`, hiçbir klasör/not seçili değilken **Son Düzenlenenler** + **Hızlı Not** karşılama ekranı sunar; arşiv/çöp kutusu notlarında üstte geri yükleme şeridi gösterir.
+* `NoteEditor`'e seçili metin için `FloatingFormatBar` (Kalın, İtalik, Üstü çizili, Kod, Bağlantı), `- ` / `[] ` oto-liste ve etkileşimli onay kutusu ile alt bilgi çubuğu (kelime sayısı, son düzenleme, bulut senkron durumu) eklendi.
+* `CommandPalette` (`Cmd/Ctrl + K`) paylaşımlı notları ve hızlı aksiyonları (*Yeni Hızlı Not*, *Tema Değiştir*) kapsar.
+
+### 12.3 Dağıtım, Keep-Alive ve Açık Kaynak Vitrin
+* `LandingPage.tsx` indirme kartları Google Play Store (`com.bektasing.notistan`) ve GitHub Releases (`/releases/latest`) adreslerine bağlandı.
+* `.github/workflows/supabase-keepalive.yml` (haftada 2 kez ping) ve `.github/workflows/release-desktop.yml` (`v*` etiketinde macOS `.dmg` + Windows `.exe` otomatik derleme) eklendi.
+* Profesyonel `README.md`, `.env.example` ve sıkılaştırılmış `.gitignore` eklendi.
