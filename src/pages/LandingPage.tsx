@@ -37,23 +37,30 @@ const LANGUAGE_LABELS: Record<Language, string> = {
   es: '🇪🇸 Español (ES)',
 }
 
+const RELEASES_LATEST_URL = 'https://github.com/bektasing/notistan/releases/latest'
+const GOOGLE_PLAY_URL =
+  'https://play.google.com/store/apps/details?id=com.bektasing.notistan&hl=tr'
+
 const DOWNLOAD_OPTIONS = [
   {
     title: 'macOS',
     detailKey: 'landing.downloadMacDetail',
     extension: '.dmg',
+    href: RELEASES_LATEST_URL,
     icon: Apple,
   },
   {
     title: 'Windows',
     detailKey: 'landing.downloadWindowsDetail',
     extension: '.exe',
+    href: RELEASES_LATEST_URL,
     icon: MonitorDown,
   },
   {
     title: 'Android',
     detailKey: 'landing.downloadAndroidDetail',
-    extension: '.apk',
+    extension: 'Google Play',
+    href: GOOGLE_PLAY_URL,
     icon: Smartphone,
   },
 ] as const
@@ -283,10 +290,12 @@ export function LandingPage() {
           </div>
 
           <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-            {DOWNLOAD_OPTIONS.map(({ title, detailKey, extension, icon: Icon }) => (
+            {DOWNLOAD_OPTIONS.map(({ title, detailKey, extension, href, icon: Icon }) => (
               <a
                 key={title}
-                href="#"
+                href={href}
+                target="_blank"
+                rel="noreferrer"
                 className="group flex min-h-40 items-center gap-4 rounded-3xl border bg-card p-5 shadow-sm outline-none transition-all hover:-translate-y-1 hover:shadow-lg focus-visible:ring-3 focus-visible:ring-ring/50 sm:p-6"
                 aria-label={t('landing.downloadAria', {
                   platform: title,

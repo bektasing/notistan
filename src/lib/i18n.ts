@@ -152,7 +152,7 @@ const tr: Dict = {
   'landing.downloadsEyebrow': 'Masaüstü ve mobil',
   'landing.downloadsTitle': "Notistan'ı yanına al.",
   'landing.downloadsDescription':
-    'Kullandığın platformu seç. İndirme bağlantıları yakında aktif olacak.',
+    'Kullandığın platformu seç ve Notistan’ı hemen indir.',
   'landing.downloadMacDetail': 'Apple Silicon ve Intel',
   'landing.downloadWindowsDetail': 'Windows 10 ve üzeri',
   'landing.downloadAndroidDetail': 'Android 8 ve üzeri',
@@ -607,7 +607,7 @@ const en: Dict = {
   'landing.downloadsEyebrow': 'Desktop and mobile',
   'landing.downloadsTitle': 'Take Notistan with you.',
   'landing.downloadsDescription':
-    'Choose your platform. Download links will become available soon.',
+    'Choose your platform and download Notistan now.',
   'landing.downloadMacDetail': 'Apple Silicon and Intel',
   'landing.downloadWindowsDetail': 'Windows 10 and later',
   'landing.downloadAndroidDetail': 'Android 8 and later',
@@ -1042,7 +1042,7 @@ const es: Dict = {
   'landing.downloadsEyebrow': 'Escritorio y móvil',
   'landing.downloadsTitle': 'Lleva Notistan contigo.',
   'landing.downloadsDescription':
-    'Elige tu plataforma. Los enlaces de descarga estarán disponibles pronto.',
+    'Elige tu plataforma y descarga Notistan ahora.',
   'landing.downloadMacDetail': 'Apple Silicon e Intel',
   'landing.downloadWindowsDetail': 'Windows 10 y posteriores',
   'landing.downloadAndroidDetail': 'Android 8 y posteriores',

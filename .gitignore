@@ -7,19 +7,27 @@ yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
 
+# Dependencies & Build Outputs
 node_modules
 dist
 dist-ssr
 *.local
+src-tauri/target
 
-# Environment variables
+# Environment & Signing Secrets
 .env
 .env.local
+.env.*.local
+*.jks
+*.keystore
+android/key.properties
+android/app/google-services.json
 
-# Editor directories and files
+# Editor & Local Tooling
 .vscode/*
 !.vscode/extensions.json
 .idea
+.claude
 .DS_Store
 *.suo
 *.ntvs*
