@@ -27,7 +27,7 @@ import {
 import { Separator } from '@/components/ui/separator'
 import { useTranslation } from '@/hooks/use-translation'
 import type { Language } from '@/lib/i18n'
-import { APP_VERSION } from '@/lib/version'
+import { APP_RELEASE_VERSION, APP_VERSION } from '@/lib/version'
 import { useUIStore } from '@/store/useUIStore'
 
 const LANGUAGES: Language[] = ['tr', 'en', 'es']
@@ -38,8 +38,9 @@ const LANGUAGE_LABELS: Record<Language, string> = {
   es: '🇪🇸 Español (ES)',
 }
 
-const RELEASES_LATEST_URL = 'https://github.com/bektasing/notistan/releases/latest'
 const RELEASES_API_URL = 'https://api.github.com/repos/bektasing/notistan/releases/latest'
+const DIRECT_MACOS_URL = `https://github.com/bektasing/notistan/releases/latest/download/Notistan_${APP_RELEASE_VERSION}_aarch64.dmg`
+const DIRECT_WINDOWS_URL = `https://github.com/bektasing/notistan/releases/latest/download/Notistan_${APP_RELEASE_VERSION}_x64-setup.exe`
 const GOOGLE_PLAY_URL =
   'https://play.google.com/store/apps/details?id=com.bektasing.notistan&hl=tr'
 
@@ -98,8 +99,8 @@ export function LandingPage() {
     windows: string
     android: string
   }>({
-    macos: RELEASES_LATEST_URL,
-    windows: RELEASES_LATEST_URL,
+    macos: DIRECT_MACOS_URL,
+    windows: DIRECT_WINDOWS_URL,
     android: GOOGLE_PLAY_URL,
   })
 
