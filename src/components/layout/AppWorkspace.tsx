@@ -7,16 +7,19 @@ import { CommandPalette } from '@/components/layout/CommandPalette'
 import { AuthScreen } from '@/components/layout/AuthScreen'
 import { ResetPasswordScreen } from '@/components/layout/ResetPasswordScreen'
 import { AppTutorial } from '@/components/layout/AppTutorial'
+import { UndoToast } from '@/components/layout/UndoToast'
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet'
 import { useTranslation } from '@/hooks/use-translation'
 import { initAuth } from '@/store/useAuthStore'
+import { useStore } from '@/store/useStore'
 
 export function AppWorkspace() {
   const { t } = useTranslation()
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
 
   useEffect(() => {
+    useStore.getState().purgeExpiredTrash()
     initAuth()
   }, [])
 
@@ -57,6 +60,7 @@ export function AppWorkspace() {
       <AuthScreen />
       <ResetPasswordScreen />
       <AppTutorial />
+      <UndoToast />
     </div>
   )
 }

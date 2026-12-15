@@ -1,20 +1,41 @@
 import { useEffect, useState, type MouseEvent } from 'react'
 import {
+  DndContext,
+  PointerSensor,
+  closestCenter,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from '@dnd-kit/core'
+import {
+  SortableContext,
+  arrayMove,
+  verticalListSortingStrategy,
+} from '@dnd-kit/sortable'
+import {
+  Archive,
+  ArchiveRestore,
+  Check,
   ChevronRight,
   FileText,
-  Folder,
+  FolderInput,
   FolderLock,
   LoaderCircle,
   Mail,
   PanelLeftClose,
   PanelLeftOpen,
+  Pin,
+  PinOff,
   Plus,
+  RotateCcw,
   Settings2,
+  SquarePen,
   Tag as TagIcon,
   Trash2,
   Users2,
 } from 'lucide-react'
 
+import type { Group, Note } from '@/types'
 import { useStore } from '@/store/useStore'
 import { useUIStore } from '@/store/useUIStore'
 import { useAuthStore } from '@/store/useAuthStore'
@@ -36,6 +57,15 @@ import { ConfirmDialog } from '@/components/layout/ConfirmDialog'
 import { NoteSearchDialog } from '@/components/layout/NoteSearchDialog'
 import { SharedNoteSettingsDialog } from '@/components/layout/SharedNoteSettingsDialog'
 import { SharedInvitationsDialog } from '@/components/layout/SharedInvitationsDialog'
+import { SidebarFolderItem } from '@/components/layout/SidebarFolderItem'
+import { SidebarNoteRow } from '@/components/layout/SidebarNoteRow'
+import type { ActionMenuItem } from '@/components/layout/ActionMenu'
+import {
+  FOLDER_COLORS,
+  FOLDER_ICONS,
+  getFolderIcon,
+  getFolderIconColorClass,
+} from '@/lib/folder-appearance'
 import { useTranslation } from '@/hooks/use-translation'
 import { APP_VERSION } from '@/lib/version'
 import { cn } from '@/lib/utils'
@@ -53,11 +83,21 @@ export function Sidebar({ mobile = false, onNavigate }: SidebarProps) {
   const activeGroupId = useStore((s) => s.activeGroupId)
   const activeItemId = useStore((s) => s.activeItemId)
   const addGroup = useStore((s) => s.addGroup)
+  const renameGroup = useStore((s) => s.renameGroup)
+  const updateGroupAppearance = useStore((s) => s.updateGroupAppearance)
+  const reorderGroups = useStore((s) => s.reorderGroups)
   const deleteGroup = useStore((s) => s.deleteGroup)
   const setActiveGroup = useStore((s) => s.setActiveGroup)
   const setActiveItem = useStore((s) => s.setActiveItem)
   const addNote = useStore((s) => s.addNote)
+  const moveNote = useStore((s) => s.moveNote)
+  const togglePinNote = useStore((s) => s.togglePinNote)
+  const archiveNote = useStore((s) => s.archiveNote)
+  const unarchiveNote = useStore((s) => s.unarchiveNote)
   const deleteNote = useStore((s) => s.deleteNote)
+  const restoreNote = useStore((s) => s.restoreNote)
+  const permanentlyDeleteNote = useStore((s) => s.permanentlyDeleteNote)
+  const emptyTrash = useStore((s) => s.emptyTrash)
   const activeView = useUIStore((s) => s.activeView)
   const setActiveView = useUIStore((s) => s.setActiveView)
   const activeTagFilter = useUIStore((s) => s.activeTagFilter)
@@ -67,6 +107,7 @@ export function Sidebar({ mobile = false, onNavigate }: SidebarProps) {
   const isSidebarCollapsed = useUIStore((s) => s.isSidebarCollapsed)
   const toggleSidebarCollapsed = useUIStore((s) => s.toggleSidebarCollapsed)
   const setAuthScreenOpen = useUIStore((s) => s.setAuthScreenOpen)
+  const showToast = useUIStore((s) => s.showToast)
 
   const session = useAuthStore((s) => s.session)
 
@@ -87,7 +128,13 @@ export function Sidebar({ mobile = false, onNavigate }: SidebarProps) {
   const resetSharedNotes = useSharedNotesStore((s) => s.reset)
 
   const [dialogOpen, setDialogOpen] = useState(false)
+  const [editingGroup, setEditingGroup] = useState<Group | null>(null)
   const [name, setName] = useState('')
+  const [selectedIcon, setSelectedIcon] = useState<string>('folder')
+  const [selectedColor, setSelectedColor] = useState<string>('default')
+  const [noteToMove, setNoteToMove] = useState<Note | null>(null)
+  const [noteToPermanentlyDelete, setNoteToPermanentlyDelete] = useState<Note | null>(null)
+  const [emptyTrashConfirmOpen, setEmptyTrashConfirmOpen] = useState(false)
   const [sharedSettingsNoteId, setSharedSettingsNoteId] = useState<string | null>(null)
   const [sharedInvitationsOpen, setSharedInvitationsOpen] = useState(false)
   const [groupToDelete, setGroupToDelete] = useState<{ id: string; name: string } | null>(
@@ -103,7 +150,15 @@ export function Sidebar({ mobile = false, onNavigate }: SidebarProps) {
     new Set(),
   )
   const [sharedExpanded, setSharedExpanded] = useState(false)
+  const [archiveExpanded, setArchiveExpanded] = useState(false)
+  const [trashExpanded, setTrashExpanded] = useState(false)
   const collapsed = mobile ? false : isSidebarCollapsed
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, {
+      activationConstraint: { distance: 6 },
+    }),
+  )
 
   useEffect(() => {
     if (session) {
@@ -115,9 +170,25 @@ export function Sidebar({ mobile = false, onNavigate }: SidebarProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- refetch only when the signed-in user changes
   }, [session?.user.id])
 
+  const sortNotes = (list: Note[]) =>
+    [...list].sort((a, b) => {
+      const pinDiff = Number(Boolean(b.isPinned)) - Number(Boolean(a.isPinned))
+      if (pinDiff !== 0) return pinDiff
+      return b.updatedAt - a.updatedAt
+    })
+
+  const activeNotes = notes.filter((n) => !n.archivedAt && !n.deletedAt)
+  const quickNotes = sortNotes(activeNotes.filter((n) => n.groupId === null))
+  const archivedNotes = [...notes.filter((n) => Boolean(n.archivedAt) && !n.deletedAt)].sort(
+    (a, b) => (b.archivedAt ?? b.updatedAt) - (a.archivedAt ?? a.updatedAt),
+  )
+  const trashedNotes = [...notes.filter((n) => Boolean(n.deletedAt))].sort(
+    (a, b) => (b.deletedAt ?? b.updatedAt) - (a.deletedAt ?? a.updatedAt),
+  )
+
   const allTags = Array.from(
     new Set([
-      ...notes.flatMap((note) => note.tags ?? []),
+      ...activeNotes.flatMap((note) => note.tags ?? []),
       ...todos.flatMap((todo) => todo.tags ?? []),
     ]),
   ).sort((a, b) => a.localeCompare(b))
@@ -149,7 +220,7 @@ export function Sidebar({ mobile = false, onNavigate }: SidebarProps) {
     onNavigate?.()
   }
 
-  const handleSelectNote = (groupId: string, noteId: string) => {
+  const handleSelectNote = (groupId: string | null, noteId: string) => {
     selectSharedNote(null)
     setActiveSection('groups')
     if (activeGroupId !== groupId) {
@@ -158,16 +229,72 @@ export function Sidebar({ mobile = false, onNavigate }: SidebarProps) {
     setActiveItem(noteId)
     setActiveView('notes')
     setActiveTagFilter(null)
-    expandGroup(groupId)
+    if (groupId) expandGroup(groupId)
     onNavigate?.()
   }
 
-  const handleAddNote = (groupId: string, e: MouseEvent) => {
-    e.stopPropagation()
-    addNote(groupId, t('sidebar.newNoteTitle'))
-    const created = useStore.getState().notes.filter((n) => n.groupId === groupId).at(-1)
-    if (created) handleSelectNote(groupId, created.id)
-    else expandGroup(groupId)
+  const handleAddQuickNote = () => {
+    const id = addNote(null, t('sidebar.newNoteTitle'))
+    handleSelectNote(null, id)
+  }
+
+  const handleAddNote = (groupId: string, e?: MouseEvent) => {
+    e?.stopPropagation()
+    const id = addNote(groupId, t('sidebar.newNoteTitle'))
+    handleSelectNote(groupId, id)
+  }
+
+  const handleArchiveNote = (note: Note) => {
+    archiveNote(note.id)
+    showToast({
+      message: t('sidebar.noteArchivedToast'),
+      actionLabel: t('common.undo'),
+      onAction: () => unarchiveNote(note.id),
+    })
+  }
+
+  const handleTrashNote = (note: Note) => {
+    deleteNote(note.id)
+    showToast({
+      message: t('sidebar.noteTrashedToast'),
+      actionLabel: t('common.undo'),
+      onAction: () => restoreNote(note.id),
+    })
+  }
+
+  const handleFolderDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event
+    if (!over || active.id === over.id) return
+    const oldIndex = groups.findIndex((g) => g.id === active.id)
+    const newIndex = groups.findIndex((g) => g.id === over.id)
+    if (oldIndex === -1 || newIndex === -1) return
+    const reordered = arrayMove(groups, oldIndex, newIndex)
+    reorderGroups(reordered.map((g) => g.id))
+  }
+
+  const handleMoveGroup = (groupId: string, direction: 'up' | 'down') => {
+    const index = groups.findIndex((g) => g.id === groupId)
+    if (index === -1) return
+    const target = direction === 'up' ? index - 1 : index + 1
+    if (target < 0 || target >= groups.length) return
+    const reordered = arrayMove(groups, index, target)
+    reorderGroups(reordered.map((g) => g.id))
+  }
+
+  const openCreateGroupDialog = () => {
+    setEditingGroup(null)
+    setName('')
+    setSelectedIcon('folder')
+    setSelectedColor('default')
+    setDialogOpen(true)
+  }
+
+  const openEditGroupDialog = (group: Group) => {
+    setEditingGroup(group)
+    setName(group.name)
+    setSelectedIcon(group.icon ?? 'folder')
+    setSelectedColor(group.color ?? 'default')
+    setDialogOpen(true)
   }
 
   const handleSelectSharedSection = () => {
@@ -243,11 +370,22 @@ export function Sidebar({ mobile = false, onNavigate }: SidebarProps) {
     onNavigate?.()
   }
 
-  const handleCreate = () => {
+  const handleSaveGroup = () => {
     const trimmed = name.trim()
     if (!trimmed) return
-    addGroup(trimmed)
+    const iconValue = selectedIcon === 'folder' ? undefined : selectedIcon
+    const colorValue = selectedColor === 'default' ? undefined : selectedColor
+    if (editingGroup) {
+      renameGroup(editingGroup.id, trimmed)
+      updateGroupAppearance(editingGroup.id, {
+        icon: iconValue ?? null,
+        color: colorValue ?? null,
+      })
+    } else {
+      addGroup(trimmed, iconValue, colorValue)
+    }
     setName('')
+    setEditingGroup(null)
     setDialogOpen(false)
   }
 
@@ -281,8 +419,23 @@ export function Sidebar({ mobile = false, onNavigate }: SidebarProps) {
         )}
       </div>
       <Separator />
-      <div className="p-2">
+      <div className="flex flex-col gap-1 p-2">
         <NoteSearchDialog iconOnly={collapsed} onNavigate={onNavigate} />
+        <Button
+          variant="secondary"
+          size="sm"
+          className={cn(
+            'w-full',
+            collapsed ? 'justify-center px-0' : 'justify-start',
+            mobile && 'min-h-11',
+          )}
+          aria-label={t('sidebar.quickNote')}
+          title={t('sidebar.quickNote')}
+          onClick={handleAddQuickNote}
+        >
+          <SquarePen data-icon={collapsed ? undefined : 'inline-start'} />
+          {!collapsed && t('sidebar.quickNote')}
+        </Button>
       </div>
       <Separator />
       <div className="p-2">
@@ -551,143 +704,112 @@ export function Sidebar({ mobile = false, onNavigate }: SidebarProps) {
       <Separator />
       <ScrollArea className="min-h-0 flex-1">
         <div className="flex flex-col gap-0.5 p-2">
-          {groups.map((group) => {
-            const isExpanded = expandedGroupIds.has(group.id)
-            const isActiveGroup = activeSection === 'groups' && group.id === activeGroupId
-            const groupNotes = notes
-              .filter((n) => n.groupId === group.id)
-              .sort((a, b) => b.updatedAt - a.updatedAt)
+          {!collapsed && quickNotes.length > 0 && (
+            <div className="mb-1 flex flex-col gap-0.5">
+              <span className="px-2 py-1 text-[11px] font-medium text-muted-foreground">
+                {t('sidebar.quickNotesSection')}
+              </span>
+              {quickNotes.map((note) => {
+                const menuItems: ActionMenuItem[] = [
+                  {
+                    id: 'pin',
+                    label: note.isPinned ? t('sidebar.unpinNote') : t('sidebar.pinNote'),
+                    icon: note.isPinned ? (
+                      <PinOff className="size-3.5" />
+                    ) : (
+                      <Pin className="size-3.5" />
+                    ),
+                    onSelect: () => togglePinNote(note.id),
+                  },
+                  {
+                    id: 'move',
+                    label: t('sidebar.moveNote'),
+                    icon: <FolderInput className="size-3.5" />,
+                    onSelect: () => setNoteToMove(note),
+                  },
+                  {
+                    id: 'archive',
+                    label: t('sidebar.archiveNote'),
+                    icon: <Archive className="size-3.5" />,
+                    onSelect: () => handleArchiveNote(note),
+                  },
+                  {
+                    id: 'trash',
+                    label: t('sidebar.moveToTrash'),
+                    icon: <Trash2 className="size-3.5" />,
+                    destructive: true,
+                    separatorBefore: true,
+                    onSelect: () => handleTrashNote(note),
+                  },
+                ]
 
-            return (
-              <div key={group.id}>
-                <div
-                  role="button"
-                  tabIndex={0}
-                  title={group.name}
-                  onClick={() => handleSelectGroup(group.id)}
-                  onKeyDown={(e) => {
-                    if (e.target !== e.currentTarget) return
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault()
-                      handleSelectGroup(group.id)
+                return (
+                  <SidebarNoteRow
+                    key={note.id}
+                    note={note}
+                    active={
+                      activeSection === 'groups' &&
+                      note.id === activeItemId &&
+                      activeView === 'notes'
                     }
-                  }}
-                  className={cn(
-                    'group flex cursor-pointer items-center rounded-lg py-2 text-sm transition-colors hover:bg-muted',
-                    collapsed ? 'justify-center px-2' : 'min-h-11 gap-1 px-1.5 md:min-h-0',
-                    isActiveGroup && (activeView === 'todos' || !activeItemId) && 'bg-muted font-medium',
-                  )}
-                >
-                  {!collapsed && (
-                    <button
-                      type="button"
-                      aria-label={isExpanded ? t('sidebar.collapseGroup') : t('sidebar.expandGroup')}
-                      onClick={(e) => handleToggleExpand(group.id, e)}
-                      className={cn(
-                        'shrink-0 rounded-md text-muted-foreground hover:bg-muted',
-                        mobile ? 'flex size-11 items-center justify-center' : 'p-0.5',
-                      )}
-                    >
-                      <ChevronRight
-                        className={cn('size-3.5 transition-transform', isExpanded && 'rotate-90')}
-                      />
-                    </button>
-                  )}
-                  <Folder className="size-4 shrink-0 text-muted-foreground" />
-                  {!collapsed && (
-                    <>
-                      <span className="line-clamp-1 flex-1 text-left">{group.name}</span>
-                      <button
-                        type="button"
-                        aria-label={t('sidebar.addNoteToGroup')}
-                        onClick={(e) => handleAddNote(group.id, e)}
-                        className={cn(
-                          'shrink-0 rounded-md transition-opacity hover:bg-muted',
-                          mobile
-                            ? 'flex size-11 items-center justify-center'
-                            : 'p-1 opacity-0 group-hover:opacity-100',
-                        )}
-                      >
-                        <Plus className="size-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        aria-label={t('sidebar.deleteGroup')}
-                        onClick={(e) => {
-                          e.stopPropagation()
-                          setGroupToDelete({ id: group.id, name: group.name })
-                        }}
-                        className={cn(
-                          'shrink-0 rounded-md transition-opacity hover:bg-destructive/10 hover:text-destructive',
-                          mobile
-                            ? 'flex size-11 items-center justify-center'
-                            : 'p-1 opacity-0 group-hover:opacity-100',
-                        )}
-                      >
-                        <Trash2 className="size-3.5" />
-                      </button>
-                    </>
-                  )}
-                </div>
+                    mobile={mobile}
+                    menuItems={menuItems}
+                    onSelect={() => handleSelectNote(null, note.id)}
+                  />
+                )
+              })}
+              {groups.length > 0 && <Separator className="my-1.5" />}
+            </div>
+          )}
 
-                {!collapsed && isExpanded && (
-                  <div className="flex flex-col gap-0.5 py-0.5 pl-6 animate-in fade-in slide-in-from-top-1 duration-150">
-                    {groupNotes.map((note) => (
-                      <div
-                        key={note.id}
-                        role="button"
-                        tabIndex={0}
-                        title={note.title || t('sidebar.untitledNote')}
-                        onClick={() => handleSelectNote(group.id, note.id)}
-                        onKeyDown={(e) => {
-                          if (e.target !== e.currentTarget) return
-                          if (e.key === 'Enter' || e.key === ' ') {
-                            e.preventDefault()
-                            handleSelectNote(group.id, note.id)
-                          }
-                        }}
-                        className={cn(
-                          'group flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm transition-colors hover:bg-muted',
-                          mobile && 'min-h-11',
-                          activeSection === 'groups' &&
-                            note.id === activeItemId &&
-                            activeView === 'notes' &&
-                            'bg-muted font-medium',
-                        )}
-                      >
-                        <FileText className="size-3.5 shrink-0 text-muted-foreground" />
-                        <span className="line-clamp-1 flex-1 text-left">
-                          {note.title || t('sidebar.untitledNote')}
-                        </span>
-                        <button
-                          type="button"
-                          aria-label={t('sidebar.deleteNote')}
-                          onClick={(e) => {
-                            e.stopPropagation()
-                            deleteNote(note.id)
-                          }}
-                          className={cn(
-                            'shrink-0 rounded-md transition-opacity hover:bg-destructive/10 hover:text-destructive',
-                            mobile
-                              ? 'flex size-11 items-center justify-center'
-                              : 'p-1 opacity-0 group-hover:opacity-100',
-                          )}
-                        >
-                          <Trash2 className="size-3" />
-                        </button>
-                      </div>
-                    ))}
-                    {groupNotes.length === 0 && (
-                      <p className="px-2.5 py-1.5 text-xs text-muted-foreground">
-                        {t('sidebar.noNotes')}
-                      </p>
-                    )}
-                  </div>
-                )}
-              </div>
-            )
-          })}
-          {!collapsed && groups.length === 0 && (
+          <DndContext
+            sensors={sensors}
+            collisionDetection={closestCenter}
+            onDragEnd={handleFolderDragEnd}
+          >
+            <SortableContext
+              items={groups.map((g) => g.id)}
+              strategy={verticalListSortingStrategy}
+            >
+              {groups.map((group, index) => {
+                const isExpanded = expandedGroupIds.has(group.id)
+                const isActiveGroup = activeSection === 'groups' && group.id === activeGroupId
+                const groupNotes = sortNotes(
+                  activeNotes.filter((n) => n.groupId === group.id),
+                )
+
+                return (
+                  <SidebarFolderItem
+                    key={group.id}
+                    group={group}
+                    notes={groupNotes}
+                    index={index}
+                    totalGroups={groups.length}
+                    collapsed={collapsed}
+                    mobile={mobile}
+                    isExpanded={isExpanded}
+                    isActiveGroup={isActiveGroup}
+                    activeSection={activeSection}
+                    activeView={activeView}
+                    activeItemId={activeItemId}
+                    onSelectGroup={handleSelectGroup}
+                    onToggleExpand={handleToggleExpand}
+                    onAddNote={handleAddNote}
+                    onEditGroup={openEditGroupDialog}
+                    onMoveGroup={handleMoveGroup}
+                    onDeleteGroup={(g) => setGroupToDelete({ id: g.id, name: g.name })}
+                    onSelectNote={handleSelectNote}
+                    onTogglePinNote={togglePinNote}
+                    onOpenMoveNote={setNoteToMove}
+                    onArchiveNote={handleArchiveNote}
+                    onTrashNote={handleTrashNote}
+                  />
+                )
+              })}
+            </SortableContext>
+          </DndContext>
+
+          {!collapsed && groups.length === 0 && quickNotes.length === 0 && (
             <p className="px-2.5 py-6 text-center text-xs text-muted-foreground">
               {t('sidebar.noGroups')}
             </p>
@@ -718,6 +840,138 @@ export function Sidebar({ mobile = false, onNavigate }: SidebarProps) {
             </div>
           </>
         )}
+
+        {!collapsed && (
+          <>
+            <Separator />
+            <div className="flex flex-col gap-0.5 p-2">
+              <button
+                type="button"
+                onClick={() => setArchiveExpanded((v) => !v)}
+                className={cn(
+                  'flex w-full items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground',
+                  mobile && 'min-h-11',
+                )}
+              >
+                <ChevronRight
+                  className={cn('size-3.5 transition-transform', archiveExpanded && 'rotate-90')}
+                />
+                <Archive className="size-3.5 shrink-0" />
+                <span className="flex-1 text-left">{t('sidebar.archiveSection')}</span>
+                {archivedNotes.length > 0 && (
+                  <span className="text-[11px] tabular-nums">{archivedNotes.length}</span>
+                )}
+              </button>
+              {archiveExpanded && (
+                <div className="flex flex-col gap-0.5 py-0.5 pl-4 animate-in fade-in slide-in-from-top-1 duration-150">
+                  {archivedNotes.map((note) => (
+                    <SidebarNoteRow
+                      key={note.id}
+                      note={note}
+                      active={
+                        activeSection === 'groups' &&
+                        note.id === activeItemId &&
+                        activeView === 'notes'
+                      }
+                      mobile={mobile}
+                      icon={<Archive className="size-3.5 shrink-0 text-muted-foreground" />}
+                      onSelect={() => handleSelectNote(note.groupId, note.id)}
+                      menuItems={[
+                        {
+                          id: 'unarchive',
+                          label: t('sidebar.unarchiveNote'),
+                          icon: <ArchiveRestore className="size-3.5" />,
+                          onSelect: () => unarchiveNote(note.id),
+                        },
+                        {
+                          id: 'trash',
+                          label: t('sidebar.moveToTrash'),
+                          icon: <Trash2 className="size-3.5" />,
+                          destructive: true,
+                          separatorBefore: true,
+                          onSelect: () => handleTrashNote(note),
+                        },
+                      ]}
+                    />
+                  ))}
+                  {archivedNotes.length === 0 && (
+                    <p className="px-2.5 py-1.5 text-xs text-muted-foreground">
+                      {t('sidebar.noArchivedNotes')}
+                    </p>
+                  )}
+                </div>
+              )}
+
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => setTrashExpanded((v) => !v)}
+                  className={cn(
+                    'flex flex-1 items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground',
+                    mobile && 'min-h-11',
+                  )}
+                >
+                  <ChevronRight
+                    className={cn('size-3.5 transition-transform', trashExpanded && 'rotate-90')}
+                  />
+                  <Trash2 className="size-3.5 shrink-0" />
+                  <span className="flex-1 text-left">{t('sidebar.trashSection')}</span>
+                  {trashedNotes.length > 0 && (
+                    <span className="text-[11px] tabular-nums">{trashedNotes.length}</span>
+                  )}
+                </button>
+                {trashedNotes.length > 0 && trashExpanded && (
+                  <button
+                    type="button"
+                    onClick={() => setEmptyTrashConfirmOpen(true)}
+                    className="rounded-md px-2 py-1 text-[11px] font-medium text-destructive transition-colors hover:bg-destructive/10"
+                  >
+                    {t('sidebar.emptyTrash')}
+                  </button>
+                )}
+              </div>
+              {trashExpanded && (
+                <div className="flex flex-col gap-0.5 py-0.5 pl-4 animate-in fade-in slide-in-from-top-1 duration-150">
+                  {trashedNotes.map((note) => (
+                    <SidebarNoteRow
+                      key={note.id}
+                      note={note}
+                      active={
+                        activeSection === 'groups' &&
+                        note.id === activeItemId &&
+                        activeView === 'notes'
+                      }
+                      mobile={mobile}
+                      icon={<Trash2 className="size-3.5 shrink-0 text-muted-foreground" />}
+                      onSelect={() => handleSelectNote(note.groupId, note.id)}
+                      menuItems={[
+                        {
+                          id: 'restore',
+                          label: t('sidebar.restoreNote'),
+                          icon: <RotateCcw className="size-3.5" />,
+                          onSelect: () => restoreNote(note.id),
+                        },
+                        {
+                          id: 'permanent-delete',
+                          label: t('sidebar.deletePermanently'),
+                          icon: <Trash2 className="size-3.5" />,
+                          destructive: true,
+                          separatorBefore: true,
+                          onSelect: () => setNoteToPermanentlyDelete(note),
+                        },
+                      ]}
+                    />
+                  ))}
+                  {trashedNotes.length === 0 && (
+                    <p className="px-2.5 py-1.5 text-xs text-muted-foreground">
+                      {t('sidebar.noTrashedNotes')}
+                    </p>
+                  )}
+                </div>
+              )}
+            </div>
+          </>
+        )}
       </ScrollArea>
       <Separator />
       <div className="flex flex-col gap-1 p-2">
@@ -726,7 +980,7 @@ export function Sidebar({ mobile = false, onNavigate }: SidebarProps) {
           className={cn('w-full', collapsed ? 'justify-center px-0' : 'justify-start')}
           aria-label={t('sidebar.addGroup')}
           title={t('sidebar.addGroup')}
-          onClick={() => setDialogOpen(true)}
+          onClick={openCreateGroupDialog}
         >
           <Plus data-icon={collapsed ? undefined : 'inline-start'} />
           {!collapsed && t('sidebar.addGroup')}
@@ -740,31 +994,169 @@ export function Sidebar({ mobile = false, onNavigate }: SidebarProps) {
         )}
       </div>
 
-      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+      <Dialog
+        open={dialogOpen}
+        onOpenChange={(open) => {
+          setDialogOpen(open)
+          if (!open) setEditingGroup(null)
+        }}
+      >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{t('sidebar.newGroupTitle')}</DialogTitle>
+            <DialogTitle>
+              {editingGroup ? t('sidebar.editGroupTitle') : t('sidebar.newGroupTitle')}
+            </DialogTitle>
           </DialogHeader>
-          <Input
-            autoFocus
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                e.preventDefault()
-                handleCreate()
-              }
-            }}
-            placeholder={t('sidebar.groupNamePlaceholder')}
-          />
+          <div className="flex flex-col gap-4">
+            <Input
+              autoFocus
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault()
+                  handleSaveGroup()
+                }
+              }}
+              placeholder={t('sidebar.groupNamePlaceholder')}
+            />
+            <div className="flex flex-col gap-2">
+              <span className="text-xs font-medium text-muted-foreground">
+                {t('sidebar.groupIconLabel')}
+              </span>
+              <div className="flex flex-wrap gap-1.5">
+                {FOLDER_ICONS.map(({ id, icon: Icon }) => (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => setSelectedIcon(id)}
+                    className={cn(
+                      'flex size-9 items-center justify-center rounded-lg border transition-colors hover:bg-muted',
+                      selectedIcon === id &&
+                        'border-primary bg-muted text-foreground ring-1 ring-primary/30',
+                    )}
+                  >
+                    <Icon className={cn('size-4', getFolderIconColorClass(selectedColor))} />
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="flex flex-col gap-2">
+              <span className="text-xs font-medium text-muted-foreground">
+                {t('sidebar.groupColorLabel')}
+              </span>
+              <div className="flex flex-wrap gap-2">
+                {FOLDER_COLORS.map(({ id, dotClass }) => (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => setSelectedColor(id)}
+                    className={cn(
+                      'flex size-7 items-center justify-center rounded-full border transition-transform hover:scale-105',
+                      selectedColor === id && 'ring-2 ring-primary ring-offset-2 ring-offset-background',
+                    )}
+                  >
+                    <span className={cn('size-4 rounded-full', dotClass)} />
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setDialogOpen(false)}>
               {t('common.cancel')}
             </Button>
-            <Button onClick={handleCreate}>{t('common.create')}</Button>
+            <Button onClick={handleSaveGroup}>
+              {editingGroup ? t('common.save') : t('common.create')}
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <Dialog
+        open={Boolean(noteToMove)}
+        onOpenChange={(open) => {
+          if (!open) setNoteToMove(null)
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t('sidebar.moveNoteTitle')}</DialogTitle>
+          </DialogHeader>
+          <div className="flex max-h-72 flex-col gap-1 overflow-y-auto">
+            <button
+              type="button"
+              onClick={() => {
+                if (!noteToMove) return
+                moveNote(noteToMove.id, null)
+                setNoteToMove(null)
+              }}
+              className={cn(
+                'flex min-h-10 items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm transition-colors hover:bg-muted',
+                noteToMove?.groupId === null && 'bg-muted font-medium',
+              )}
+            >
+              <FileText className="size-4 shrink-0 text-muted-foreground" />
+              <span className="flex-1 truncate">{t('sidebar.moveNoteNoFolder')}</span>
+              {noteToMove?.groupId === null && <Check className="size-4 text-primary" />}
+            </button>
+            {groups.map((group) => {
+              const Icon = getFolderIcon(group.icon)
+              const isCurrent = noteToMove?.groupId === group.id
+              return (
+                <button
+                  key={group.id}
+                  type="button"
+                  onClick={() => {
+                    if (!noteToMove) return
+                    moveNote(noteToMove.id, group.id)
+                    expandGroup(group.id)
+                    setNoteToMove(null)
+                  }}
+                  className={cn(
+                    'flex min-h-10 items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm transition-colors hover:bg-muted',
+                    isCurrent && 'bg-muted font-medium',
+                  )}
+                >
+                  <Icon className={cn('size-4 shrink-0', getFolderIconColorClass(group.color))} />
+                  <span className="flex-1 truncate">{group.name}</span>
+                  {isCurrent && <Check className="size-4 text-primary" />}
+                </button>
+              )
+            })}
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      <ConfirmDialog
+        open={emptyTrashConfirmOpen}
+        onOpenChange={setEmptyTrashConfirmOpen}
+        title={t('sidebar.emptyTrashTitle')}
+        description={t('sidebar.emptyTrashConfirm', { count: trashedNotes.length })}
+        cancelLabel={t('common.cancel')}
+        confirmLabel={t('sidebar.emptyTrash')}
+        destructive
+        onConfirm={() => emptyTrash()}
+      />
+
+      <ConfirmDialog
+        open={Boolean(noteToPermanentlyDelete)}
+        onOpenChange={(open) => {
+          if (!open) setNoteToPermanentlyDelete(null)
+        }}
+        title={t('sidebar.permanentDeleteTitle')}
+        description={t('sidebar.permanentDeleteConfirm', {
+          name: noteToPermanentlyDelete?.title || t('sidebar.untitledNote'),
+        })}
+        cancelLabel={t('common.cancel')}
+        confirmLabel={t('sidebar.deletePermanently')}
+        destructive
+        onConfirm={() => {
+          if (noteToPermanentlyDelete) {
+            permanentlyDeleteNote(noteToPermanentlyDelete.id)
+          }
+        }}
+      />
 
       <SharedNoteSettingsDialog
         noteId={sharedSettingsNoteId}

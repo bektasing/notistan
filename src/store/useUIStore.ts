@@ -14,6 +14,13 @@ export interface SearchNavigationTarget {
   requestId: string
 }
 
+export interface AppToast {
+  id: string
+  message: string
+  actionLabel?: string
+  onAction?: () => void
+}
+
 interface UIState {
   activeView: 'notes' | 'todos'
   setActiveView: (view: 'notes' | 'todos') => void
@@ -31,6 +38,9 @@ interface UIState {
   setAutoSyncEnabled: (enabled: boolean) => void
   searchNavigationTarget: SearchNavigationTarget | null
   setSearchNavigationTarget: (target: SearchNavigationTarget | null) => void
+  toast: AppToast | null
+  showToast: (toast: Omit<AppToast, 'id'>) => void
+  dismissToast: () => void
 }
 
 export const useUIStore = create<UIState>()(
@@ -54,6 +64,9 @@ export const useUIStore = create<UIState>()(
       searchNavigationTarget: null,
       setSearchNavigationTarget: (searchNavigationTarget) =>
         set({ searchNavigationTarget }),
+      toast: null,
+      showToast: (toast) => set({ toast: { ...toast, id: crypto.randomUUID() } }),
+      dismissToast: () => set({ toast: null }),
     }),
     {
       name: 'notistan-ui-storage',
