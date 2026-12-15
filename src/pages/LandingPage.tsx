@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import {
   Apple,
   ArrowRight,
@@ -38,29 +39,35 @@ const LANGUAGE_LABELS: Record<Language, string> = {
 }
 
 const RELEASES_LATEST_URL = 'https://github.com/bektasing/notistan/releases/latest'
+const RELEASES_API_URL = 'https://api.github.com/repos/bektasing/notistan/releases/latest'
 const GOOGLE_PLAY_URL =
   'https://play.google.com/store/apps/details?id=com.bektasing.notistan&hl=tr'
 
+interface ReleaseAsset {
+  name: string
+  browser_download_url: string
+}
+
 const DOWNLOAD_OPTIONS = [
   {
+    id: 'macos',
     title: 'macOS',
     detailKey: 'landing.downloadMacDetail',
     extension: '.dmg',
-    href: RELEASES_LATEST_URL,
     icon: Apple,
   },
   {
+    id: 'windows',
     title: 'Windows',
     detailKey: 'landing.downloadWindowsDetail',
     extension: '.exe',
-    href: RELEASES_LATEST_URL,
     icon: MonitorDown,
   },
   {
+    id: 'android',
     title: 'Android',
     detailKey: 'landing.downloadAndroidDetail',
     extension: 'Google Play',
-    href: GOOGLE_PLAY_URL,
     icon: Smartphone,
   },
 ] as const
@@ -86,6 +93,43 @@ const FEATURES = [
 export function LandingPage() {
   const { t, language } = useTranslation()
   const setLanguage = useUIStore((state) => state.setLanguage)
+  const [downloadLinks, setDownloadLinks] = useState<{
+    macos: string
+    windows: string
+    android: string
+  }>({
+    macos: RELEASES_LATEST_URL,
+    windows: RELEASES_LATEST_URL,
+    android: GOOGLE_PLAY_URL,
+  })
+
+  useEffect(() => {
+    let active = true
+    fetch(RELEASES_API_URL)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((release: { assets?: ReleaseAsset[] } | null) => {
+        if (!active || !release?.assets?.length) return
+        const assets = release.assets
+        const dmgArm = assets.find(
+          (a) => a.name.endsWith('.dmg') && /aarch64|arm64/i.test(a.name),
+        )
+        const dmgAny = assets.find((a) => a.name.endsWith('.dmg'))
+        const exeAsset = assets.find((a) => a.name.endsWith('.exe'))
+
+        setDownloadLinks((prev) => ({
+          ...prev,
+          macos: (dmgArm ?? dmgAny)?.browser_download_url ?? prev.macos,
+          windows: exeAsset?.browser_download_url ?? prev.windows,
+        }))
+      })
+      .catch(() => {
+        // Keep fallback release page links if GitHub API is unreachable
+      })
+
+    return () => {
+      active = false
+    }
+  }, [])
 
   return (
     <div className="min-h-svh overflow-x-hidden bg-background text-foreground">
@@ -290,31 +334,36 @@ export function LandingPage() {
           </div>
 
           <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-            {DOWNLOAD_OPTIONS.map(({ title, detailKey, extension, href, icon: Icon }) => (
-              <a
-                key={title}
-                href={href}
-                target="_blank"
-                rel="noreferrer"
-                className="group flex min-h-40 items-center gap-4 rounded-3xl border bg-card p-5 shadow-sm outline-none transition-all hover:-translate-y-1 hover:shadow-lg focus-visible:ring-3 focus-visible:ring-ring/50 sm:p-6"
-                aria-label={t('landing.downloadAria', {
-                  platform: title,
-                  extension,
-                })}
-              >
-                <div className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-primary text-primary-foreground">
-                  <Icon className="size-5" />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <h3 className="font-semibold">{title}</h3>
-                  <p className="mt-1 text-sm text-muted-foreground">{t(detailKey)}</p>
-                  <Badge variant="secondary" className="mt-3">
-                    {extension}
-                  </Badge>
-                </div>
-                <Download className="size-5 shrink-0 text-muted-foreground transition-transform group-hover:translate-y-0.5" />
-              </a>
-            ))}
+            {DOWNLOAD_OPTIONS.map(({ id, title, detailKey, extension, icon: Icon }) => {
+              const href = downloadLinks[id]
+              const isDirectFile = /\.(dmg|exe)$/i.test(href)
+              return (
+                <a
+                  key={title}
+                  href={href}
+                  download={isDirectFile ? '' : undefined}
+                  target={isDirectFile ? undefined : '_blank'}
+                  rel={isDirectFile ? undefined : 'noreferrer'}
+                  className="group flex min-h-40 items-center gap-4 rounded-3xl border bg-card p-5 shadow-sm outline-none transition-all hover:-translate-y-1 hover:shadow-lg focus-visible:ring-3 focus-visible:ring-ring/50 sm:p-6"
+                  aria-label={t('landing.downloadAria', {
+                    platform: title,
+                    extension,
+                  })}
+                >
+                  <div className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-primary text-primary-foreground">
+                    <Icon className="size-5" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <h3 className="font-semibold">{title}</h3>
+                    <p className="mt-1 text-sm text-muted-foreground">{t(detailKey)}</p>
+                    <Badge variant="secondary" className="mt-3">
+                      {extension}
+                    </Badge>
+                  </div>
+                  <Download className="size-5 shrink-0 text-muted-foreground transition-transform group-hover:translate-y-0.5" />
+                </a>
+              )
+            })}
           </div>
         </section>
       </main>

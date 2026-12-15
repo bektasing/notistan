@@ -11,6 +11,7 @@ export function NotesSection({ groupId }: NotesSectionProps) {
   const updateNote = useStore((s) => s.updateNote)
   const addNoteTag = useStore((s) => s.addNoteTag)
   const removeNoteTag = useStore((s) => s.removeNoteTag)
+  const togglePinNote = useStore((s) => s.togglePinNote)
 
   const activeNote =
     notes.find((n) => n.id === activeItemId && (groupId === null ? true : n.groupId === groupId)) ??
@@ -24,6 +25,7 @@ export function NotesSection({ groupId }: NotesSectionProps) {
           updateContent: (id, content, title) => updateNote(id, content, title),
           addTag: addNoteTag,
           removeTag: removeNoteTag,
+          togglePin: togglePinNote,
         }}
       />
     </div>

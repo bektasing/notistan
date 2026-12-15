@@ -38,6 +38,7 @@ interface SidebarFolderItemProps {
   onToggleExpand: (groupId: string, e: MouseEvent) => void
   onAddNote: (groupId: string, e?: MouseEvent) => void
   onEditGroup: (group: Group) => void
+  onTogglePinGroup: (groupId: string) => void
   onMoveGroup: (groupId: string, direction: 'up' | 'down') => void
   onDeleteGroup: (group: Group) => void
   onSelectNote: (groupId: string, noteId: string) => void
@@ -63,6 +64,7 @@ export function SidebarFolderItem({
   onToggleExpand,
   onAddNote,
   onEditGroup,
+  onTogglePinGroup,
   onMoveGroup,
   onDeleteGroup,
   onSelectNote,
@@ -106,6 +108,16 @@ export function SidebarFolderItem({
       label: t('sidebar.renameGroup'),
       icon: <Pencil className="size-3.5" />,
       onSelect: () => onEditGroup(group),
+    },
+    {
+      id: 'pin-group',
+      label: group.isPinned ? t('sidebar.unpinGroup') : t('sidebar.pinGroup'),
+      icon: group.isPinned ? (
+        <PinOff className="size-3.5" />
+      ) : (
+        <Pin className="size-3.5" />
+      ),
+      onSelect: () => onTogglePinGroup(group.id),
     },
     {
       id: 'move-up',
@@ -195,6 +207,9 @@ export function SidebarFolderItem({
         {!collapsed && (
           <>
             <span className="line-clamp-1 flex-1 text-left">{group.name}</span>
+            {group.isPinned && (
+              <Pin className="size-3 shrink-0 text-amber-500" />
+            )}
             <button
               type="button"
               aria-label={t('sidebar.addNoteToGroup')}

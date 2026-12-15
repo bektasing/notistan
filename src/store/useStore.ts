@@ -70,6 +70,15 @@ export const useStore = create<AppState>()(
           return { groups: sorted }
         }),
 
+      togglePinGroup: (id) =>
+        set((state) => ({
+          groups: state.groups.map((group) =>
+            group.id === id
+              ? { ...group, isPinned: !group.isPinned, updatedAt: Date.now() }
+              : group,
+          ),
+        })),
+
       deleteGroup: (id) =>
         set((state) => {
           const now = Date.now()

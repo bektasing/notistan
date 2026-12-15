@@ -3,6 +3,7 @@ export interface Group {
   name: string;
   icon?: string;
   color?: string;
+  isPinned?: boolean;
   createdAt: number;
   updatedAt?: number;
 }
@@ -100,6 +101,7 @@ export interface AppState {
     appearance: { icon?: string | null; color?: string | null },
   ) => void;
   reorderGroups: (orderedIds: string[]) => void;
+  togglePinGroup: (id: string) => void;
   deleteGroup: (id: string) => void;
   addNote: (groupId: string | null, title: string) => string;
   updateNote: (id: string, content: string, title?: string) => void;

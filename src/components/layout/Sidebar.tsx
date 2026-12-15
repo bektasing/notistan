@@ -86,6 +86,7 @@ export function Sidebar({ mobile = false, onNavigate }: SidebarProps) {
   const renameGroup = useStore((s) => s.renameGroup)
   const updateGroupAppearance = useStore((s) => s.updateGroupAppearance)
   const reorderGroups = useStore((s) => s.reorderGroups)
+  const togglePinGroup = useStore((s) => s.togglePinGroup)
   const deleteGroup = useStore((s) => s.deleteGroup)
   const setActiveGroup = useStore((s) => s.setActiveGroup)
   const setActiveItem = useStore((s) => s.setActiveItem)
@@ -186,6 +187,11 @@ export function Sidebar({ mobile = false, onNavigate }: SidebarProps) {
     (a, b) => (b.deletedAt ?? b.updatedAt) - (a.deletedAt ?? a.updatedAt),
   )
 
+  const sortedGroups = [
+    ...groups.filter((g) => g.isPinned),
+    ...groups.filter((g) => !g.isPinned),
+  ]
+
   const allTags = Array.from(
     new Set([
       ...activeNotes.flatMap((note) => note.tags ?? []),
@@ -265,19 +271,19 @@ export function Sidebar({ mobile = false, onNavigate }: SidebarProps) {
   const handleFolderDragEnd = (event: DragEndEvent) => {
     const { active, over } = event
     if (!over || active.id === over.id) return
-    const oldIndex = groups.findIndex((g) => g.id === active.id)
-    const newIndex = groups.findIndex((g) => g.id === over.id)
+    const oldIndex = sortedGroups.findIndex((g) => g.id === active.id)
+    const newIndex = sortedGroups.findIndex((g) => g.id === over.id)
     if (oldIndex === -1 || newIndex === -1) return
-    const reordered = arrayMove(groups, oldIndex, newIndex)
+    const reordered = arrayMove(sortedGroups, oldIndex, newIndex)
     reorderGroups(reordered.map((g) => g.id))
   }
 
   const handleMoveGroup = (groupId: string, direction: 'up' | 'down') => {
-    const index = groups.findIndex((g) => g.id === groupId)
+    const index = sortedGroups.findIndex((g) => g.id === groupId)
     if (index === -1) return
     const target = direction === 'up' ? index - 1 : index + 1
-    if (target < 0 || target >= groups.length) return
-    const reordered = arrayMove(groups, index, target)
+    if (target < 0 || target >= sortedGroups.length) return
+    const reordered = arrayMove(sortedGroups, index, target)
     reorderGroups(reordered.map((g) => g.id))
   }
 
@@ -768,10 +774,10 @@ export function Sidebar({ mobile = false, onNavigate }: SidebarProps) {
             onDragEnd={handleFolderDragEnd}
           >
             <SortableContext
-              items={groups.map((g) => g.id)}
+              items={sortedGroups.map((g) => g.id)}
               strategy={verticalListSortingStrategy}
             >
-              {groups.map((group, index) => {
+              {sortedGroups.map((group, index) => {
                 const isExpanded = expandedGroupIds.has(group.id)
                 const isActiveGroup = activeSection === 'groups' && group.id === activeGroupId
                 const groupNotes = sortNotes(
@@ -784,7 +790,7 @@ export function Sidebar({ mobile = false, onNavigate }: SidebarProps) {
                     group={group}
                     notes={groupNotes}
                     index={index}
-                    totalGroups={groups.length}
+                    totalGroups={sortedGroups.length}
                     collapsed={collapsed}
                     mobile={mobile}
                     isExpanded={isExpanded}
@@ -796,6 +802,7 @@ export function Sidebar({ mobile = false, onNavigate }: SidebarProps) {
                     onToggleExpand={handleToggleExpand}
                     onAddNote={handleAddNote}
                     onEditGroup={openEditGroupDialog}
+                    onTogglePinGroup={togglePinGroup}
                     onMoveGroup={handleMoveGroup}
                     onDeleteGroup={(g) => setGroupToDelete({ id: g.id, name: g.name })}
                     onSelectNote={handleSelectNote}

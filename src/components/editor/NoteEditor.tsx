@@ -63,6 +63,7 @@ export interface NoteEditorNote {
   title: string
   content: string
   tags?: string[]
+  isPinned?: boolean
   updatedAt?: number | string
 }
 
@@ -70,6 +71,7 @@ export interface NoteEditorActions {
   updateContent: (id: string, content: string, title: string) => void
   addTag?: (id: string, tag: string) => void
   removeTag?: (id: string, tag: string) => void
+  togglePin?: (id: string) => void
   /** Delay before `updateContent` fires after typing stops. Pass 0 for near-instant propagation (e.g. realtime shared notes). Defaults to 400ms. */
   debounceMs?: number
 }
@@ -629,6 +631,8 @@ export function NoteEditor({ note, actions }: NoteEditorProps) {
         onToggleDictation={handleToggleDictation}
         isListening={isListening}
         dictationSupported={dictationSupported}
+        isPinned={Boolean(note.isPinned)}
+        onTogglePin={actions.togglePin ? () => actions.togglePin?.(note.id) : undefined}
       />
       {dictationError && (
         <p role="alert" className="px-3 pb-1 text-xs text-destructive">

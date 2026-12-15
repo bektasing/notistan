@@ -28,6 +28,7 @@ android/app/google-services.json
 !.vscode/extensions.json
 .idea
 .claude
+memorybank.md
 .DS_Store
 *.suo
 *.ntvs*

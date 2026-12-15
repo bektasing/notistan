@@ -1,4 +1,4 @@
-import { ImagePlus, LoaderCircle, Mic, Square } from 'lucide-react'
+import { ImagePlus, LoaderCircle, Mic, Pin, PinOff, Square } from 'lucide-react'
 
 import { useTranslation } from '@/hooks/use-translation'
 import { Button } from '@/components/ui/button'
@@ -10,6 +10,8 @@ interface EditorToolbarProps {
   onToggleDictation?: () => void
   isListening?: boolean
   dictationSupported?: boolean
+  isPinned?: boolean
+  onTogglePin?: () => void
 }
 
 export function EditorToolbar({
@@ -18,6 +20,8 @@ export function EditorToolbar({
   onToggleDictation,
   isListening = false,
   dictationSupported = false,
+  isPinned = false,
+  onTogglePin,
 }: EditorToolbarProps) {
   const { t } = useTranslation()
 
@@ -49,6 +53,20 @@ export function EditorToolbar({
       >
         {uploadingImage ? <LoaderCircle className="animate-spin" /> : <ImagePlus />}
       </Button>
+      {onTogglePin && (
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-sm"
+          aria-label={isPinned ? t('sidebar.unpinNote') : t('sidebar.pinNote')}
+          title={isPinned ? t('sidebar.unpinNote') : t('sidebar.pinNote')}
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={onTogglePin}
+          className={cn(isPinned && 'text-amber-500 hover:text-amber-600')}
+        >
+          {isPinned ? <PinOff /> : <Pin />}
+        </Button>
+      )}
     </div>
   )
 }
